@@ -1,0 +1,40 @@
+---
+import Base from '../layouts/Base.astro';
+
+// What each part does, from the WheelAssist app's own code.
+const parts = [
+  { name: 'Camera', does: 'Streams what is ahead to the phone over Wi-Fi.' },
+  { name: 'Phone', does: 'Runs a YOLO model by itself, on its own thread, so the controls never freeze.' },
+  { name: 'ESP32', does: 'Takes the command over Bluetooth.' },
+  { name: 'Motors', does: 'Turn the wheels, or stop them.' },
+];
+const tags = { camera: 'Camera', phone: 'Phone', esp32: 'ESP32', motorR: 'Motor', battery: 'Battery' };
+---
+<Base
+  world="mind"
+  title="Mind · Shams Pahlowan Soad"
+  description="WheelAssist, a smart wheelchair that stops itself because the phone can see. Take it apart and look inside."
+>
+  <article class="world">
+    <div class="intro">
+      <p class="status">Mind / built</p>
+      <h1>Can the phone think for itself?</h1>
+    </div>
+    <p class="left">In WheelAssist it does. You drive the wheelchair by touch, voice or tilt. When something big is straight ahead, the phone sees it and stops the wheels. No cloud.</p>
+    <p class="right">It was an academic team project. I built the app: the Bluetooth link, the voice commands and the screens.</p>
+    <div class="start">
+      <button type="button" class="big" data-unfold>Take it apart</button>
+      <p data-state></p>
+    </div>
+    <ul class="parts">
+      {parts.map((p) => <li><button type="button" data-think><strong>{p.name}</strong><span>{p.does}</span></button></li>)}
+    </ul>
+    <p class="foot">
+      <a class="back" href="/">Back to the timeline</a>
+      <a class="back" href="https://github.com/shamspahlowan/wheel_assist">See the code</a>
+    </p>
+  </article>
+  <div aria-hidden="true">
+    {Object.entries(tags).map(([id, name]) => <div class="tag" data-tag={id}><span>{name}</span></div>)}
+  </div>
+</Base>

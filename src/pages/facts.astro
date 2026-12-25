@@ -1,0 +1,112 @@
+---
+import Base from '../layouts/Base.astro';
+
+const jobs = [
+  'Shipped 10+ Flutter features to production as the sole mobile developer on the project, working directly with an international client.',
+  'Built REST APIs and backend services on Supabase and Firebase for sign-in, real-time sync and storage.',
+  'Refactored the app into Clean Architecture and the repository pattern, with Riverpod for state.',
+  'Ran releases end to end, from development to the published app.',
+];
+const projects = [
+  {
+    name: 'Lexis', when: 'November 2026, in progress', repo: '',
+    what: 'A GRE vocabulary app that plans new words around the test date and brings each one back before it is forgotten, using the FSRS scheduler. Has flashcards, timed Verbal practice and a listening mode. Not released yet.',
+    stack: 'Flutter, Riverpod, Drift (SQLite), FSRS',
+  },
+  {
+    name: 'WheelAssist', when: 'May 2026', repo: 'wheel_assist',
+    what: 'A phone app that drives a smart wheelchair by touch, voice, tilt or AI detection. Commands go over Bluetooth Low Energy. A YOLO model runs on the phone in a separate Dart isolate, so detection never freezes the controls. Academic team project.',
+    stack: 'Flutter, BLE, TensorFlow Lite, YOLO, ESP32',
+  },
+  {
+    name: 'Resonance', when: 'January 2026', repo: 'life_calender',
+    what: 'A live wallpaper that shows the year as a grid of dots and updates itself every day. The dots are custom-painted, and native Android code sets the wallpaper.',
+    stack: 'Flutter, CustomPainter, MethodChannel, FFI',
+  },
+  {
+    name: 'Digit Recognizer', when: 'December 2025', repo: 'digit_recognizer',
+    what: 'Draw a digit and a neural network on the phone reads it as you go.',
+    stack: 'Flutter, TensorFlow Lite',
+  },
+];
+const skills = [
+  ['Mobile', 'Flutter, Dart, Kotlin, Riverpod, Provider'],
+  ['On-device AI', 'TensorFlow Lite, YOLO, Dart isolates'],
+  ['Hardware', 'Bluetooth Low Energy, ESP32'],
+  ['Backend', 'Go, Node.js, REST APIs, PostgreSQL, Supabase, Firebase'],
+  ['Also', 'Python, JavaScript, Git, Figma, Linux'],
+];
+---
+<Base
+  world="facts"
+  title="Just the facts · Shams Pahlowan Soad"
+  description="Experience, projects and contact details for Shams Pahlowan Soad, a software engineer in Dhaka working on mobile and on-device AI."
+>
+  <article class="facts">
+    <h1>Just the facts</h1>
+    <p class="paper-name">Shams Pahlowan Soad</p>
+    <p class="paper-links"><a href="https://shamspahlowan.me">shamspahlowan.me</a> · <a href="https://github.com/shamspahlowan">github.com/shamspahlowan</a> · <a href="https://www.linkedin.com/in/shams-pahlowan">linkedin.com/in/shams-pahlowan</a></p>
+    <p class="lead">I build mobile apps that run AI on the device and talk to real hardware. I'm based in Dhaka, Bangladesh.</p>
+    <p class="lead"><a href="mailto:hello@shamspahlowan.me">hello@shamspahlowan.me</a></p>
+    <p class="screen lead"><a href="/shams-pahlowan-soad-cv.pdf" download>Download this as a PDF</a></p>
+
+    <section>
+      <h2>Experience</h2>
+      <div>
+        <h3>Junior Software &amp; Data Engineer, Be Data Solutions Ltd.</h3>
+        <p class="when">April 2026 to now, Dhaka. Joined as a Flutter developer intern and trainee.</p>
+        <ul>{jobs.map((j) => <li>{j}</li>)}</ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Projects</h2>
+      <div>
+        {projects.map((p) => (
+          <div class="item">
+            <h3>{p.repo ? <a href={`https://github.com/shamspahlowan/${p.repo}`}>{p.name}</a> : p.name}</h3>
+            <p class="when">{p.when}</p>
+            <p>{p.what}</p>
+            <p class="when">{p.stack}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section>
+      <h2>Research</h2>
+      <div>
+        <h3><a href="https://github.com/shamspahlowan/distributed-sensing-research">Federated distillation</a></h3>
+        <p class="when">Since October 2026, in progress</p>
+        <p>How small devices can learn from each other without sharing their data, and how to tell when shared knowledge will help.</p>
+        <p>I work with federated learning, federated distillation, LiDAR point clouds, and trust and uncertainty in swarms of drones. The question I'm on is how a device can tell whose knowledge to trust, when a broken sensor can still sound sure.</p>
+        <p class="screen"><a href="/signal/">The idea in six scenes, with the maths and the papers</a></p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Education</h2>
+      <div>
+        <h3>B.Sc. in Computer Science, American International University-Bangladesh</h3>
+        <p class="when">2022 to 2026 (expected)</p>
+        <p>CGPA 3.98 out of 4.00. Dean's List.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Skills</h2>
+      <dl>{skills.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    </section>
+
+    <section>
+      <h2>Also</h2>
+      <div>
+        <p>Top 100 teams nationally, Solvio AI Hackathon.</p>
+        <p>Speaks English (fluent) and Bengali (native).</p>
+        <p><a href="https://shamspahlowan.github.io/learn/">Shams learns</a>, my public machine learning notes.</p>
+      </div>
+    </section>
+    <a class="back" href="/">Back to the timeline</a>
+    <p class="screen when">© 2026 Shams Pahlowan Soad. Designed and built by me.</p>
+  </article>
+</Base>

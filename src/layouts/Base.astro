@@ -1,0 +1,76 @@
+---
+import '@fontsource/departure-mono/latin-400.css';
+import '@fontsource-variable/instrument-sans/wght.css';
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+
+interface Props { title: string; description: string; world: 'home' | 'silicon' | 'mind' | 'app' | 'signal' | 'aiub' | 'facts' }
+const { title, description, world } = Astro.props;
+const path = Astro.url.pathname;
+// The same six branches, in the same order as on the timeline
+const places = [['aiub', 'AIUB', '/aiub/'], ['app', 'App', '/app/'], ['work', 'Work', '/facts/'], ['mind', 'Mind', '/mind/'], ['signal', 'Signal', '/signal/'], ['silicon', 'Silicon', '/silicon/']];
+const wave = (x: number) => +(12 + 3 * Math.sin(x / 26)).toFixed(1);
+---
+<!doctype html>
+<html lang="en" transition:animate="none">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0A0807" />
+    <meta name="color-scheme" content="dark" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(path, Astro.site)} />
+    <meta name="author" content="Shams Pahlowan Soad" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Shams Pahlowan Soad" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={new URL(path, Astro.site)} />
+    <meta property="og:image" content={new URL('/share.jpg', Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A glowing life line with six branches: AIUB, App, Work, Mind, Signal and Silicon" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <ClientRouter fallback="swap" />
+    {Astro.url.pathname === '/' && (
+      <script is:inline>
+        // Before the first paint: a first visit sees only the question. If the question never comes, show the page.
+        (() => {
+          const root = document.documentElement;
+          try { if (localStorage.getItem('asked') === 'yes') return; } catch { /* no storage, so it asks */ }
+          root.classList.add('asking');
+          setTimeout(() => { if (!document.querySelector('[data-gate][open]')) root.classList.remove('asking'); }, 6000);
+        })();
+      </script>
+    )}
+  </head>
+  <body data-world={world}>
+    <a class="skip" href="#content">Skip to content</a>
+    <div class="glow" aria-hidden="true"></div>
+    <canvas id="world" aria-hidden="true" transition:persist></canvas>
+    <header class="bar">
+      <a class="name" href="/" aria-label="Shams Pahlowan Soad, to the timeline">
+        <svg viewBox="22 32 212 192" aria-hidden="true"><path pathLength="1" d="M38 208H128A40 40 0 0 0 128 128H104A40 40 0 0 1 104 48H218" /><path class="twig" d="M202 128H218" /></svg>Shams Pahlowan Soad
+      </a>
+      {path !== '/' && <a class="to-line" href="/"><span aria-hidden="true">←</span> Timeline</a>}
+      {path === '/' ? <p>Software engineer: mobile and on-device AI</p> : (
+        <nav class="mini-line" aria-label="Branches of the timeline">
+          <svg viewBox="0 0 192 32" aria-hidden="true"><path d={`M0 ${wave(0)}${Array.from({ length: 32 }, (_, i) => `L${(i + 1) * 6} ${wave((i + 1) * 6)}`).join('')}`} /></svg>
+          {places.map(([id, name, href], i) => (
+            <a href={href} data-place={id} aria-current={path.startsWith(href) ? 'page' : undefined} style={`--y:${wave(16 + i * 32)}px`}><span>{name}</span></a>
+          ))}
+        </nav>
+      )}
+      <p class="clock">Dhaka <span data-dhaka></span></p>
+      <nav class="links" aria-label="Main">
+        {[['/facts/', 'Facts'], ['https://github.com/shamspahlowan', 'GitHub'], ['https://www.linkedin.com/in/shams-pahlowan', 'LinkedIn'], ['/shams-pahlowan-soad-cv.pdf', 'CV'], ['/contact/', 'Contact']].map(([href, name]) => (
+          <a href={href} download={href.endsWith('.pdf') || undefined} aria-current={path === href ? 'page' : undefined}>{name}</a>
+        ))}
+      </nav>
+    </header>
+    <main id="content"><slot /></main>
+    <script>import '../scripts/main';</script>
+  </body>
+</html>

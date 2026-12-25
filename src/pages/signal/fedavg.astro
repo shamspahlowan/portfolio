@@ -1,0 +1,111 @@
+---
+import Base from '../../layouts/Base.astro';
+
+const steps = [
+  ['Send', 'Every drone gets a copy of the shared model.'],
+  ['Train', 'Each drone improves its copy on its own dots, and only its own.'],
+  ['Return', 'The weights fly back. The dots never leave.'],
+  ['Average', "Weight by weight, the nine copies become one. That's the new shared model."],
+];
+const guesses = ['Mush. Averaging ruins them', 'About as good as one drone', 'Better than one drone'];
+const mistakes = [
+  ['"We average the predictions."', 'No. FedAvg averages the weights, the numbers inside the model. Averaging predictions is distillation.'],
+  ['"Any two models can be averaged."', "They need the same shape, and they should start a round from the same model. The paper shows that averaging two models with different random starts can be worse than either one."],
+  ['"The data stays home, so it\'s private."', 'The raw data stays home. But weights can still leak something about it, so real systems add more protection.'],
+  ['"Every drone gets an equal say."', 'A drone with more data counts for more. That\'s the nₖ / n.'],
+];
+const checks = [
+  ['What travels in one round, and what never does?', 'The model\'s weights travel: down to every drone, then back. The dots never travel.'],
+  ['Drone A has 30 dots and drone B has 10. In a swarm of just these two, how much does each count?', 'A counts for 30/40, so three quarters. B counts for one quarter.'],
+  ['Why train many steps before averaging, instead of averaging after each one?', 'Every average costs a trip there and back. More work at home means fewer trips. Too much, and each copy wanders off towards its own data.'],
+  ['Why does it get hard when every drone sees only its own slice?', "Each copy gets pulled towards what's right for its own slice and forgets the rest. The copies pull in different directions, and their average moves slowly. That's called client drift."],
+];
+const code = `def fedavg_round(w, drones):
+    n = sum(len(d.dots) for d in drones)
+    copies = [d.train(w.copy()) for d in drones]
+    return sum(len(d.dots) / n * w_k
+               for d, w_k in zip(drones, copies))`;
+---
+<Base title="FedAvg · Shams Pahlowan Soad" description="Learn federated averaging by playing it: nine drones train a real, tiny model in your browser, and you can stop, step through and break every round." world="signal">
+  <article class="lesson" data-lesson>
+    <div class="board">
+      <div class="map" data-stage-map>
+        <canvas role="img" aria-label="Nine drones in a ring, each holding a round map of its own dots and what its model believes. The shared model's map is in the middle."></canvas>
+      </div>
+      <div class="player">
+        <p data-say aria-live="polite">Nine drones, one untrained model in the middle.</p>
+        <p class="tally" data-tally></p>
+        <div class="act">
+          <button type="button" data-play>Play</button>
+          <button type="button" class="quiet" data-step>One step</button>
+          <button type="button" class="quiet" data-many>10 rounds</button>
+          <button type="button" class="quiet" data-again>Restart</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="text">
+      <p class="status">Learning together / FedAvg</p>
+      <h1>Share the model, not the data.</h1>
+      <p>FedAvg is the first method to learn, because almost every later one fixes something it can't do.</p>
+      <p class="soft">The drones here really are training, in your browser, on a toy problem with a model of 33 weights. It's for understanding, not a research result.</p>
+      <noscript><p class="soft">The playable part needs JavaScript. The explanation below works without it.</p></noscript>
+
+      <h2>The problem</h2>
+      <canvas class="truth" width="220" height="220" data-truth role="img" aria-label="The real world: two arms that curl into each other, one chair and one floor."></canvas>
+      <p>This is the real world the drones fly over. Filled dots are chair, hollow dots are floor. The model has to learn where one ends and the other begins.</p>
+      <p>No drone sees all of it. Each one mostly sees its own slice. Sending every scan to one place would work, but scans are heavy, and sometimes private.</p>
+
+      <h2>Guess first</h2>
+      <p>Nine drones start from the same model, and each trains alone, mostly on its own slice. Then you average their weights. What do you get?</p>
+      <div class="choices" role="group" aria-label="Your guess">
+        {guesses.map((g) => <button type="button" data-guess aria-pressed="false">{g}</button>)}
+      </div>
+      <p class="answer" data-answer aria-live="polite"></p>
+
+      <h2>One round, step by step</h2>
+      <p>Press "One step" and watch. The line you're on lights up.</p>
+      <ol class="steps">
+        {steps.map(([name, does], i) => <li data-at={i}><strong>{name}</strong><span>{does}</span></li>)}
+      </ol>
+      <p class="eq"><span data-at="1">wₖ ← wₖ − η ∇Fₖ(wₖ)</span></p>
+      <p>Training. Drone k moves its weights wₖ a small step η downhill on its own error Fₖ, many times.</p>
+      <p class="eq"><span data-at="03">w</span> ← <span data-at="3">Σₖ</span> <span data-at="3">(nₖ / n)</span> · <span data-at="23">wₖ</span></p>
+      <p>Averaging. nₖ is how many dots drone k has, and n is all of them. In the middle you'll see nine rows, one per drone. Each column is the same weight in nine copies, and a thicker row has a bigger say.</p>
+
+      <h2>Now break it</h2>
+      <label class="fly">How different their data is
+        <input type="range" min="0" max="100" step="10" value="80" data-apart />
+        <span data-apart-is></span>
+      </label>
+      <label class="fly">How long they train alone
+        <input type="range" min="0" max="3" step="1" value="2" data-local />
+        <span data-local-is></span>
+      </label>
+      <canvas class="chart" data-chart role="img" aria-label="How much each model gets right after every round."></canvas>
+      <p class="key"><span class="k1">shared model</span><span class="k2">one drone alone</span><span class="k3">your last run</span></p>
+      <p>Try these, with 10 rounds each:</p>
+      <ul>
+        <li>Set the difference to 0, then to 100. The same method learns much more slowly when nobody's data overlaps.</li>
+        <li>Go back to 80, then try 5 training steps and 100. More work at home means fewer trips. The paper warns that too much of it can stall the learning.</li>
+      </ul>
+
+      <h2>The same thing in code</h2>
+      <pre><code>{code}</code></pre>
+
+      <h2>Common mistakes</h2>
+      <dl class="mistakes">
+        {mistakes.map(([wrong, right]) => <div><dt>{wrong}</dt><dd>{right}</dd></div>)}
+      </dl>
+
+      <h2>Check yourself</h2>
+      <p>Answer out loud, then open it.</p>
+      {checks.map(([q, a]) => <details class="maths"><summary>{q}</summary><p>{a}</p></details>)}
+
+      <h2>Where it comes from</h2>
+      <p><a href="https://arxiv.org/abs/1602.05629">Communication-Efficient Learning of Deep Networks from Decentralized Data</a>, McMahan and others, 2016.</p>
+      <p class="soft">What it can't do: when the drones' data is very different, their copies drift apart. FedProx tries to fix that. That lesson isn't built yet.</p>
+      <p class="go"><a class="back" href="/">Back to the timeline</a> <a class="back" href="/signal/">Back to Signal</a></p>
+    </div>
+  </article>
+</Base>

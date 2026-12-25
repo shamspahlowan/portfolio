@@ -1,0 +1,44 @@
+---
+import Base from '../layouts/Base.astro';
+import { PLACES } from '../scripts/campus';
+---
+<Base
+  world="aiub"
+  title="AIUB · Shams Pahlowan Soad"
+  description="Where Shams studies computer science: the American International University-Bangladesh campus, rebuilt in particles."
+>
+  <article class="world">
+    <div class="intro">
+      <p class="status">AIUB / studying</p>
+      <h1>Where did all of this start?</h1>
+      <p>Right here. I walked in as a computer science student in 2022, and most of this timeline grew out of that. So I rebuilt the whole campus in code. Go on, look around.</p>
+    </div>
+    <div class="start">
+      <button type="button" class="big" data-look>Look around the campus</button>
+      <p>or pick a building</p>
+    </div>
+    <dl>
+      <div><dt>Degree</dt><dd>B.Sc. in Computer Science</dd></div>
+      <div><dt>Years</dt><dd>2022 to 2026 (expected)</dd></div>
+      <div><dt>CGPA</dt><dd>3.98 out of 4.00, Dean's List</dd></div>
+      <div><dt>Built</dt><dd><a href="/mind/">WheelAssist</a>, with my team</dd></div>
+    </dl>
+    <a class="back" href="/">Back to the timeline</a>
+  </article>
+  <section class="tour" data-tour aria-label="Look around the campus">
+    <div class="ground" data-ground tabindex="-1" role="group" aria-label="The campus in 3D. Arrow keys turn it, Shift and arrow keys move, plus and minus zoom, Escape goes back."></div>
+    {PLACES.map((p, i) => i > 0 && <button type="button" class="pin" data-pin={i}><span>{p.name}</span></button>)}
+    <div class="controls">
+      <p class="here" data-here aria-live="polite"></p>
+      <p class="mouse">Drag to turn. Scroll to zoom. Shift and drag to move.</p>
+      <p class="finger">Drag to turn. Two fingers zoom and move.</p>
+      <div class="places">{PLACES.map((p) => <button type="button" data-place data-note={p.note} aria-pressed="false">{p.name}</button>)}</div>
+      <div class="places">
+        <button type="button" data-zoom="0.75" aria-label="Zoom in">+</button>
+        <button type="button" data-zoom="1.33" aria-label="Zoom out">−</button>
+        <button type="button" class="done" data-done>Done</button>
+      </div>
+      <p class="map">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></p>
+    </div>
+  </section>
+</Base>

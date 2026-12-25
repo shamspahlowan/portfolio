@@ -1,0 +1,186 @@
+---
+import { Image } from 'astro:assets';
+import me from '../assets/me.jpg';
+import Base from '../layouts/Base.astro';
+import Guest from '../components/Guest.astro';
+import { BRANCHES, branchPoint, lineY } from '../scripts/geometry';
+
+const branches = [ // the same order as BRANCHES
+  { id: 'aiub', name: 'AIUB', status: 'studying', question: 'Where did all of this start?', href: '/aiub/' },
+  { id: 'app', name: 'App', status: 'building', question: 'How do I build something people use?', href: '/app/' },
+  { id: 'work', name: 'Work', status: 'working', question: 'What do I do all day?', href: '/facts/' },
+  { id: 'mind', name: 'Mind', status: 'built', question: 'Can the phone think for itself?', href: '/mind/' },
+  { id: 'signal', name: 'Signal', status: 'researching', question: 'What happens when small devices learn together?', href: '/signal/' },
+  { id: 'silicon', name: 'Silicon', status: 'learning', question: 'What is all of this running on?', href: '/silicon/' },
+];
+
+const about = [
+  ['Role', 'Junior software and data engineer'], ['Based', 'Dhaka, Bangladesh'],
+  ['Studies', 'Computer science, AIUB'], ['CGPA', '3.98 out of 4.00'],
+  ['Shipped', '10+ features, in production'], ['Research', 'Federated distillation'],
+];
+
+/** What opens when you pick a section. */
+const ask = (id: string) => branches.find((b) => b.id === id)!.question;
+const huds = [
+  {
+    id: 'aiub', tag: 'AIUB / studying', title: ask('aiub'), text: 'Computer science at American International University-Bangladesh, in Dhaka.',
+    rows: [['Degree', 'B.Sc. in Computer Science'], ['Years', '2022 to 2026 (expected)'], ['CGPA', "3.98 out of 4.00, Dean's List"], ['Built', 'WheelAssist, with my team']],
+    links: [['/aiub/', 'Enter campus']],
+  },
+  {
+    id: 'work', tag: 'Work / working', title: ask('work'), text: "I'm a junior software and data engineer at Be Data Solutions in Dhaka.",
+    rows: [['Since', 'April 2026'], ['Shipped', '10+ Flutter features, in production'], ['Mobile', 'The only mobile developer on my project'], ['Backend', 'REST APIs, Supabase, Firebase'], ['Releases', 'From development to the published app']],
+    links: [['/facts/', 'See my experience']],
+  },
+  {
+    id: 'app', tag: 'App / building', title: ask('app'), text: 'Right now, with Lexis. It plans your GRE words around your test date.',
+    rows: [['Building', 'Lexis, in progress'], ['Before', 'Resonance, Digit Recognizer'], ['Tools', 'Flutter, Riverpod, Supabase, Firebase']],
+    links: [['/app/', 'Enter App']],
+  },
+  {
+    id: 'mind', tag: 'Mind / built', title: ask('mind'), text: 'In WheelAssist it does. The phone sees what is ahead and stops the wheelchair.',
+    rows: [['Drive by', 'Touch, voice, tilt or AI detection'], ['Phone', 'YOLO, on the device'], ['Hardware', 'ESP32 over Bluetooth'], ['Made as', 'Academic team project']],
+    links: [['/mind/', 'Enter Mind']],
+  },
+  {
+    id: 'signal', tag: 'Signal / researching', title: ask('signal'), text: 'My research. Devices teach each other without handing over their data, and have to work out whose knowledge to trust.',
+    rows: [['Field', 'Federated learning and distillation'], ['Sensing', 'LiDAR and point clouds'], ['Question', 'Whose knowledge to trust'], ['Setting', 'Swarms of drones'], ['Since', 'October 2026']],
+    links: [['/signal/', 'Enter Signal'], ['/signal/fedavg/', 'Lesson 1: FedAvg']],
+  },
+  {
+    id: 'silicon', tag: 'Silicon / learning', title: ask('silicon'), text: "I've started learning what sits underneath the software.",
+    rows: [['Now', 'Circuits and diodes'], ['Next', 'MOSFETs and analog'], ['Then', 'CMOS logic, Verilog, physical design']],
+    links: [['/silicon/', 'Enter Silicon']],
+  },
+];
+
+// Dates come from Shams, the CV, first commits and the study plan.
+const events = [
+  { date: '09.10.2003', what: 'Life line created', branch: 'Life line' },
+  { date: '2022', what: 'Started computer science at AIUB', branch: 'AIUB', href: '/aiub/' },
+  { date: '17.01.2026', what: 'First commit of Resonance, a life calendar wallpaper', branch: 'App' },
+  { date: '01.04.2026', what: 'Joined Be Data Solutions as a Flutter developer', branch: 'Work', href: '/facts/' },
+  { date: '14.05.2026', what: 'Started WheelAssist, a wheelchair driven by voice, touch, tilt and AI', branch: 'Mind', href: '/mind/' },
+  { date: '23.10.2026', what: 'Began researching federated distillation', branch: 'Signal', href: '/signal/' },
+  { date: '20.11.2026', what: 'Started Lexis, an app that plans your GRE words', branch: 'App', href: '/app/' },
+  { date: '20.12.2026', what: 'Began studying circuits and chip design', branch: 'Silicon', href: '/silicon/' },
+];
+
+// The same curves as the 3D scene, drawn as SVG for browsers without WebGL or scripts.
+const svg = (f: (t: number) => [number, number], from: number, to: number) =>
+  'M' + Array.from({ length: 25 }, (_, i) => {
+    const [x, y] = f(from + ((to - from) * i) / 24);
+    return `${((x + 1) * 500).toFixed(1)} ${((1 - y) * 150).toFixed(1)}`;
+  }).join('L');
+// Tells search engines whose site this is, and that these accounts are the same person
+const person = {
+  '@context': 'https://schema.org', '@type': 'Person', name: 'Shams Pahlowan Soad', jobTitle: 'Software engineer', url: Astro.site,
+  sameAs: ['https://github.com/shamspahlowan', 'https://www.linkedin.com/in/shams-pahlowan'],
+};
+---
+<Base
+  world="home"
+  title="Shams Pahlowan Soad, software engineer"
+  description="Software engineer in Dhaka building mobile apps that run AI on the device and talk to real hardware."
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(person)} />
+  <div class="hero">
+    <div class="hello">
+      <h1>Shams Pahlowan Soad</h1>
+      <p>In this life, I build apps that run AI on your phone.<br /><span>In another, I design the chips they run on.</span></p>
+    </div>
+    <section class="card corners" aria-label="About Shams">
+      <div class="sheet">
+        <p class="strip"><span>Life line created 09.10.2003</span><span data-born="2003-10-09T00:00:00+06:00"></span></p>
+        <div class="face">
+          <Image src={me} alt="Portrait of Shams Pahlowan Soad in a checked shirt and dark tie" width={360} height={457} loading="eager" />
+          <ol class="years" aria-hidden="true">{[2026, 2022, 2003].map((y) => <li>{y}</li>)}</ol>
+          <p class="stamp">Still branching</p>
+        </div>
+        <div class="file">
+          <h2>Shams Pahlowan Soad</h2>
+          <dl>{about.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          <a href="/facts/">Open the full file</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="stage" data-stage aria-label="Six branches of one life">
+    <svg class="still" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+      {BRANCHES.map((b) => <path d={svg((s) => branchPoint(b, s), 0, 1)} />)}
+      <path class="line" d={svg((u) => [u, lineY(u)], -1, 1)} />
+    </svg>
+    {branches.map((b, i) => {
+      const [x, y] = branchPoint(BRANCHES[i], 1);
+      const Tag = b.href ? 'a' : 'button';
+      return (
+        <Tag
+          class:list={['branch', y > 0 ? 'up' : 'down']}
+          style={`--x:${((x + 1) * 50).toFixed(2)}%;--y:${((1 - y) * 50).toFixed(2)}%`}
+          data-branch={b.id}
+          data-question={b.question}
+          href={b.href}
+          type={b.href ? undefined : 'button'}
+          aria-label={`${b.name}, ${b.status}. ${b.question}${b.href ? '' : ' Not open yet.'}`}
+        ><strong>{b.name}</strong><small>{b.status}</small></Tag>
+      );
+    })}
+    <Guest />
+    <a class="meet" href="/contact/" data-meet><strong>You, <span data-now>now</span></strong><small>Contact me</small></a>
+  </section>
+  <div class="tally">
+    <p class="readout" data-readout>Six questions split this line. Pick a branch.</p>
+    <p class="count" data-count><strong></strong><span></span></p>
+  </div>
+
+  {huds.map((h) => (
+    <dialog class="hud" data-hud={h.id} aria-labelledby={`hud-${h.id}`}>
+      <i class="wire" aria-hidden="true"></i>
+      <button class="shut" type="button" data-shut aria-label="Close">×</button>
+      <p class="tag-line">{h.tag}</p>
+      <h2 id={`hud-${h.id}`}>{h.title}</h2>
+      <p>{h.text}</p>
+      <dl>{h.rows.map(([k, v], i) => <div style={`--i:${i}`}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <p class="go">{h.links.map(([href, label], i) => <a href={href} autofocus={i === 0}>{label}</a>)}</p>
+    </dialog>
+  ))}
+
+  <dialog class="gate" data-gate aria-labelledby="gate-title">
+    <canvas aria-hidden="true"></canvas>
+    <div class="alert corners" tabindex="-1" autofocus>
+      <p class="strip"><span>Timeline alert</span><span data-clock></span></p>
+      <div class="sign"></div>
+      <h2 id="gate-title">Are you a recruiter?</h2>
+      <p class="why">A new visitor just branched into my timeline.</p>
+      <div class="answers">
+        <a href="/facts/" data-recruiter><strong>Yes</strong><span>Show me the plain facts</span></a>
+        <button type="button" data-visitor><strong>No</strong><span>Open the timeline</span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <section class="events" id="events" aria-labelledby="events-title">
+    <h2 id="events-title" class="sr">Events so far</h2>
+    <table>
+      <thead><tr><th scope="col">Date</th><th scope="col">Event</th><th scope="col">Branch</th></tr></thead>
+      <tbody>
+        {events.map((e, i) => (
+          <tr style={`--i:${i}`}>
+            <td>{e.date}</td><td>{e.what}</td>
+            <td>{e.href ? <a href={e.href}>{e.branch}</a> : e.branch}</td>
+          </tr>
+        ))}
+        <tr class="you" data-arrival><td data-when>today</td><td data-what>You arrived</td><td>Life line</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <aside class="rate corners" popover="manual" data-rate aria-labelledby="rate-title">
+    <button class="shut" type="button" data-shut aria-label="Close">×</button>
+    <h2 id="rate-title">Rate this page 10/10?</h2>
+    <p class="act"><button type="button" data-ten>Yes</button><button type="button" class="quiet" data-nothing>No</button></p>
+    <p role="status"></p>
+  </aside>
+</Base>

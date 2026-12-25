@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import Guest from '../components/Guest.astro';
+
+const email = 'hello@shamspahlowan.me';
+const about = [
+  ['A job', 'About a job'], ['A project', 'About a project'], ['Research', 'About your research'], ['Just hello', 'Hello from your timeline'],
+];
+---
+<Base
+  world="home"
+  title="Contact · Shams Pahlowan Soad"
+  description="Write to Shams Pahlowan Soad, a software engineer in Dhaka, about a job, a project or research."
+>
+  <div class="crossing">
+    <h1>Our lines crossed.</h1>
+    <p>Yours is the dashed one. We've shared <span class="shared" data-shared>a moment</span> so far. It doesn't have to end here.</p>
+  </div>
+  <section class="stage" data-stage aria-hidden="true"><Guest /></section>
+  <section class="write" aria-labelledby="write-title">
+    <h2 id="write-title">What brings you here?</h2>
+    <ul>{about.map(([label, subject]) => <li><a href={`mailto:${email}?subject=${encodeURIComponent(subject)}`}>{label}</a></li>)}</ul>
+    <p>Each one opens an email to me. Or copy my address: <button type="button" data-copy={email}>{email}</button> <span role="status" data-copied></span></p>
+    <p>I'm also on <a href="https://www.linkedin.com/in/shams-pahlowan">LinkedIn</a> and <a href="https://github.com/shamspahlowan">GitHub</a>.</p>
+    <a class="back" href="/">Back to the timeline</a>
+    <p class="mark">© 2026 Shams Pahlowan Soad. Designed and built by me.</p>
+  </section>
+</Base>
