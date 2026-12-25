@@ -397,8 +397,8 @@ html:not(.has-3d) :is(.act, .tour, [data-look], [data-look] + p, [data-unfold]) 
 .pin:hover span, .pin:focus-visible span { color: var(--bg); background: var(--amber); }
 .controls p { width: 100%; text-align: center; font: 14px/1.4 var(--mono); color: var(--soft); }
 .controls .finger { display: none; }
-.controls .map { font: 12px/1.4 var(--sans); opacity: .8; } /* the map's licence asks for this next to the map */
-.controls .map a { color: inherit; pointer-events: auto; }
+.controls .osm-credit { font: 12px/1.4 var(--sans); opacity: .8; } /* the map's licence asks for this next to the map */
+.controls .osm-credit a { color: inherit; pointer-events: auto; }
 @media (pointer: coarse) { .controls .finger { display: block; } .controls .mouse { display: none; } }
 .places { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .places button { min-width: 44px; min-height: 44px; padding: 8px 14px; font: 15px/1.2 var(--mono); color: var(--bone); background: #0a0807b0; border: 1px solid var(--rule); cursor: pointer; pointer-events: auto; }
