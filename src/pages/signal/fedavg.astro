@@ -3,8 +3,8 @@ import Base from '../../layouts/Base.astro';
 
 const steps = [
   ['Send', 'Every drone gets a copy of the shared model.'],
-  ['Train', 'Each drone improves its copy on its own dots, and only its own.'],
-  ['Return', 'The weights fly back. The dots never leave.'],
+  ['Train', 'Each drone improves its copy on its own dots.'],
+  ['Return', 'The weights fly back and the dots stay.'],
   ['Average', "Weight by weight, the nine copies become one. That's the new shared model."],
 ];
 const guesses = ['Mush. Averaging ruins them', 'About as good as one drone', 'Better than one drone'];
@@ -46,7 +46,7 @@ const code = `def fedavg_round(w, drones):
 
     <div class="text">
       <p class="status">Learning together / FedAvg</p>
-      <h1>Share the model, not the data.</h1>
+      <h1>Learn FedAvg by playing it.</h1>
       <p>FedAvg is the first method to learn, because almost every later one fixes something it can't do.</p>
       <p class="soft">The drones here really are training, in your browser, on a toy problem with a model of 33 weights. It's for understanding, not a research result.</p>
       <noscript><p class="soft">The playable part needs JavaScript. The explanation below works without it.</p></noscript>
