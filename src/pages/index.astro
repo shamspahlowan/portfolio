@@ -6,7 +6,7 @@ import Guest from '../components/Guest.astro';
 import { BRANCHES, branchPoint, lineY } from '../scripts/geometry';
 
 const branches = [ // the same order as BRANCHES
-  { id: 'aiub', name: 'AIUB', status: 'studying', question: 'Where did all of this start?', href: '/aiub/' },
+  { id: 'aiub', name: 'AIUB', status: 'graduated', question: 'Where did all of this start?', href: '/aiub/' },
   { id: 'app', name: 'App', status: 'building', question: 'How do I build something people use?', href: '/app/' },
   { id: 'work', name: 'Work', status: 'working', question: 'What do I do all day?', href: '/facts/' },
   { id: 'mind', name: 'Mind', status: 'built', question: 'Can the phone think for itself?', href: '/mind/' },
@@ -16,7 +16,7 @@ const branches = [ // the same order as BRANCHES
 
 const about = [
   ['Role', 'Junior software and data engineer'], ['Based', 'Dhaka, Bangladesh'],
-  ['Studies', 'Computer science, AIUB'], ['CGPA', '3.98 out of 4.00'],
+  ['Studied', 'Computer science, AIUB'], ['CGPA', '3.98 out of 4.00'],
   ['Shipped', '10+ features, in production'], ['Research', 'Federated distillation'],
 ];
 
@@ -24,8 +24,8 @@ const about = [
 const ask = (id: string) => branches.find((b) => b.id === id)!.question;
 const huds = [
   {
-    id: 'aiub', tag: 'AIUB / studying', title: ask('aiub'), text: 'Computer science at American International University-Bangladesh, in Dhaka.',
-    rows: [['Degree', 'B.Sc. in Computer Science'], ['Years', '2022 to 2026 (expected)'], ['CGPA', "3.98 out of 4.00, Dean's List"], ['Built', 'WheelAssist, with my team']],
+    id: 'aiub', tag: 'AIUB / graduated', title: ask('aiub'), text: 'Computer science at American International University-Bangladesh, in Dhaka.',
+    rows: [['Degree', 'B.Sc. in Computer Science'], ['Years', '2022 to 2026'], ['CGPA', "3.98 out of 4.00, Dean's List"], ['Built', 'WheelAssist, with my team']],
     links: [['/aiub/', 'Enter campus']],
   },
   {
@@ -62,6 +62,7 @@ const events = [
   { date: '17.01.2026', what: 'First commit of Resonance, a life calendar wallpaper', branch: 'App' },
   { date: '01.04.2026', what: 'Joined Be Data Solutions as a Flutter developer', branch: 'Work', href: '/facts/' },
   { date: '14.05.2026', what: 'Started WheelAssist, a wheelchair driven by voice, touch, tilt and AI', branch: 'Mind', href: '/mind/' },
+  { date: '2026', what: 'Finished computer science at AIUB', branch: 'AIUB', href: '/aiub/' },
   { date: '23.10.2026', what: 'Began researching federated distillation', branch: 'Signal', href: '/signal/' },
   { date: '20.11.2026', what: 'Started Lexis, an app that plans your GRE words', branch: 'App', href: '/app/' },
   { date: '20.12.2026', what: 'Began studying circuits and chip design', branch: 'Silicon', href: '/silicon/' },
