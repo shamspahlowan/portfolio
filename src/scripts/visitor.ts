@@ -67,7 +67,10 @@ export function wireVisitor(line: (u: number) => { x: number; y: number } | unde
       if (!before && grown < 1) onCome();
       if (before < 1 && grown >= 1) { onMeet(); if (!calm.matches) burst(spot.querySelector('canvas')!); }
     }
-    const box = stage!.getBoundingClientRect(), { width: w, height: h } = box, narrow = w < 800, u = narrow ? 0.72 : 0.8, real = line(u);
+    const box = stage!.getBoundingClientRect(), { width: w, height: h } = box, meetW = meet?.offsetWidth ?? 0, meetH = meet?.offsetHeight ?? 0; // every size is read before anything is written, so the page is laid out once
+    const again = () => { if (calm.matches) setTimeout(() => draw(performance.now()), 400); else requestAnimationFrame(draw); };
+    if (grown >= 1 && (box.bottom < 0 || box.top > innerHeight)) return again(); // scrolled away
+    const narrow = w < 800, u = narrow ? 0.72 : 0.8, real = line(u);
     const c: P = real ? [real.x - box.left, real.y - box.top] : [((u + 1) / 2) * w, ((1 - lineY(u)) / 2) * h];
     lean.x += (pointer.x - lean.x) * Math.min(1, dt * 2); lean.y += (pointer.y - lean.y) * Math.min(1, dt * 2);
     const [px, py] = calm.matches ? [0, 0] : [lean.x * 16, lean.y * 10];
@@ -80,14 +83,14 @@ export function wireVisitor(line: (u: number) => { x: number; y: number } | unde
     if (!calm.matches) paths[1].style.strokeDashoffset = `${-(stamp * 0.012) % 14}`; // the dashes run towards the meeting point
     tip.setAttribute('cx', head[0].toFixed(1)); tip.setAttribute('cy', head[1].toFixed(1));
     spot.style.transform = `translate(${c[0].toFixed(1)}px, ${c[1].toFixed(1)}px)`;
-    const at: P = meet ? [Math.min(c[0] + 12, w - meet.offsetWidth - 4), c[1] - meet.offsetHeight - 26] : [c[0] + 4, c[1] - 58];
+    const at: P = meet ? [Math.min(c[0] + 12, w - meetW - 4), c[1] - meetH - 26] : [c[0] + 4, c[1] - 58];
     if (meet) meet.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`;
     // "You" rides ahead of the tip, and lands exactly on the "You" of the link
     const land = grown ** 5, ride = (i: 0 | 1, by: number, pad: number) => (head[i] + by) * (1 - land) + (at[i] + pad) * land;
     you.style.transform = `translate(${ride(0, 13, 10).toFixed(1)}px, ${ride(1, -16, 8).toFixed(1)}px)`;
     stage!.classList.toggle('coming', grown > 0);
     stage!.classList.toggle('met', grown >= 1);
-    if (calm.matches) setTimeout(() => draw(performance.now()), 400); else requestAnimationFrame(draw);
+    again();
   }
   requestAnimationFrame(draw);
 }

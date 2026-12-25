@@ -18,6 +18,7 @@ const SMALL: Level[] = [
 ];
 export const levels = (small: boolean) => (small ? SMALL : BIG);
 export const TOP = BIG.length - 1;
+export const SLOW = 21; // ms. A device that stays above this, under about 48 fps, goes down a level
 export const BUDGET = 9; // ms of drawing per frame. 60 fps gives 16.7, and the page itself needs some of it
 
 /** Fewer dots have to work harder, so the picture keeps its light. */

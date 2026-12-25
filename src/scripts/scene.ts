@@ -7,7 +7,7 @@ import { EXTRA, LINKS, PARTS, ROW, ROWS, STUFF, part } from './chair';
 import { FLOOR, GLOBE, GLOBE_AT, GRAIN, PLACES, WALL } from './campus';
 import { buildAway, type Built } from './build';
 import { createGlow } from './glow';
-import { BUDGET, gainOf, governor, levels } from './quality';
+import { BUDGET, SLOW, gainOf, governor, levels } from './quality';
 import { APP, FILL, ORBITS, THINGS, WORDS, drawWords } from './lexis';
 import { BREAKS, CLASSES, CORE, DRONES, FORMATION, HEARS, KINDS, ROLE, ROTORS, SCAN, belief, ringAt, sweepAt, teach, type Rule } from './swarm';
 import { TURN, trackAt } from './track';
@@ -1070,7 +1070,7 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
   let resting = false;
   let hovered = -1;
   let stage: HTMLElement | null = null;
-  let box = { left: 0, top: 0 };
+  let box = { left: 0, top: 0, height: 0 };
   let labels: (HTMLElement | null)[] = [];
   const pointer = { x: 0, y: 0, on: 0 };
   const a = new Vector3(), middle = new Vector3();
@@ -1531,7 +1531,7 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
   }
 
   let slowSum = 0, slowN = 0, fps = 0, watch: ((ms: number) => void) | undefined, tellLevel: ((level: number) => void) | undefined;
-  let govern = governor(level, small ? 30 : 21);
+  let govern = governor(level, SLOW);
   function watchSpeed(ms: number) {
     watch?.(ms);
     if (ms > 250) { slowSum = slowN = 0; return; } // one hitch says nothing about the dots
@@ -1545,7 +1545,7 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
   // Hidden pages are slowed down by the browser, so what they do does not count
   document.addEventListener('visibilitychange', () => { last = slowSum = slowN = 0; });
 
-  let last = 0, queued = 0;
+  let last = 0, queued = 0, away = false;
   function frame(stamp: number) {
     queued = 0;
     const fresh = !last, ms = fresh ? 16 : stamp - last;
@@ -1587,7 +1587,11 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
     placePins();
     placeBars();
     trackPointer(dt);
-    draw();
+    // Scrolled past the timeline there is nothing to see, so wipe it once and stop drawing
+    const past = progress === 0 && glide === 0 && !!stage?.isConnected && (box.top + box.height < 0 || box.top > innerHeight);
+    if (!past) draw();
+    else if (!away) { renderer.setRenderTarget(null); renderer.clear(); }
+    away = past;
     if (!calm) invalidate();
   }
   function invalidate() { if (!queued && !resting) queued = requestAnimationFrame(frame); }
@@ -1744,7 +1748,7 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
           if (i) times.push(performance.now() - began); // the first one sets things up
         }
         const ms = times.sort((x, y) => x - y)[1];
-        if (ms <= BUDGET || level === 0) { govern = governor(level, small ? 30 : 21); return ms; }
+        if (ms <= BUDGET || level === 0) { govern = governor(level, SLOW); return ms; }
         setLevel(level - 1);
       }
     },

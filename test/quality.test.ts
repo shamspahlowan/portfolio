@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TOP, governor, guess, levels, p95 } from '../src/scripts/quality.ts';
+import { SLOW, TOP, governor, guess, levels, p95 } from '../src/scripts/quality.ts';
 
 test('a faster device never gets a lower level, and every level has more dots than the one below', () => {
   for (const small of [true, false]) {
@@ -18,19 +18,19 @@ test('the M4 it was timed on gets the top level, and a card ten times slower get
 });
 
 test('a slow device goes down until it is smooth, and stays there', () => {
-  const speed = [8, 15, 25, 45, 70], next = governor(4, 21);
+  const speed = [8, 15, 25, 45, 70], next = governor(4, SLOW);
   let level = 4;
   for (let i = 0; i < 40; i++) level = next(speed[level]);
   assert.equal(level, 1);
 });
 
 test('one hitch changes nothing', () => {
-  const next = governor(4, 21);
+  const next = governor(4, SLOW);
   for (let i = 0; i < 40; i++) assert.equal(next(i % 5 ? 8 : 60), 4);
 });
 
 test('a screen held at 30 by a battery saver keeps its dots', () => {
-  const next = governor(3, 30);
+  const next = governor(3, SLOW);
   let level = 3;
   for (let i = 0; i < 40; i++) level = next(33.3);
   assert.equal(level, 3);
