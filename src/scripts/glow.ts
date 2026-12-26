@@ -13,6 +13,7 @@ export function createGlow(renderer: WebGLRenderer) {
   const wide = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
   const type = wide ? HalfFloatType : UnsignedByteType;
   const full = new WebGLRenderTarget(1, 1, { type, samples: 4 });
+  let wider = 1;
   const [nearA, nearB, farA, farB] = Array.from({ length: 4 }, () => new WebGLRenderTarget(1, 1, { type, depthBuffer: false }));
 
   const pick = pass(/* glsl */ `
@@ -77,11 +78,13 @@ export function createGlow(renderer: WebGLRenderer) {
       jobs.push(renderer.compileAsync(stage, flat));
       await Promise.all(jobs);
     },
-    resize(w: number, h: number, samples: number) {
+    /** `over` is how much sharper than the screen it is drawn. The glow stays as wide as it would be without that. */
+    resize(w: number, h: number, samples: number, over: number) {
+      wider = over;
       if (full.samples !== samples) { full.samples = samples; full.dispose(); } // made again at the next frame
       full.setSize(w, h);
-      for (const t of [nearA, nearB]) t.setSize(Math.ceil(w / 4), Math.ceil(h / 4));
-      for (const t of [farA, farB]) t.setSize(Math.ceil(w / 14), Math.ceil(h / 14));
+      for (const t of [nearA, nearB]) t.setSize(Math.ceil(w / 4 / over), Math.ceil(h / 4 / over));
+      for (const t of [farA, farB]) t.setSize(Math.ceil(w / 14 / over), Math.ceil(h / 14 / over));
     },
     /** `lit` adds the glow. `glitch` is how broken the picture is, 0 to 1. A new `beat` breaks it in a new way. */
     render(scene: Scene, camera: Camera, lit: boolean, glitch: number, beat: number) {
@@ -89,7 +92,7 @@ export function createGlow(renderer: WebGLRenderer) {
       renderer.clear();
       renderer.render(scene, camera);
       if (lit) {
-        run(pick, nearA, full.texture, 1 / full.width, 1 / full.height);
+        run(pick, nearA, full.texture, wider / full.width, wider / full.height);
         run(blur, nearB, nearA.texture, 1 / nearA.width, 0);
         run(blur, nearA, nearB.texture, 0, 1 / nearA.height);
         run(blur, farB, nearA.texture, 1 / farA.width, 0);

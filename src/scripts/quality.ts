@@ -1,6 +1,7 @@
 // How much 3D a device gets. A tiny test guesses before anything is built, the real scene is timed behind the question at the door,
 // and if it is still slow later, it goes down a level.
-export interface Level { dots: number; dpr: number; glow: boolean; samples: number }
+/** `over`: a screen with a lower ratio is still drawn this sharp and then shrunk, in place of the samples. Rounder dots, and less work than samples. */
+export interface Level { dots: number; dpr: number; glow: boolean; samples: number; over?: number }
 
 const BIG: Level[] = [
   { dots: 12000, dpr: 1, glow: false, samples: 0 },
@@ -8,6 +9,7 @@ const BIG: Level[] = [
   { dots: 50000, dpr: 1.5, glow: true, samples: 2 },
   { dots: 90000, dpr: 2, glow: true, samples: 4 },
   { dots: 140000, dpr: 2, glow: true, samples: 4 },
+  { dots: 200000, dpr: 2, glow: true, samples: 4, over: 2 },
 ];
 const SMALL: Level[] = [
   { dots: 6000, dpr: 1, glow: false, samples: 0 },
@@ -17,7 +19,9 @@ const SMALL: Level[] = [
   { dots: 36000, dpr: 2, glow: true, samples: 4 },
 ];
 export const levels = (small: boolean) => (small ? SMALL : BIG);
-export const TOP = BIG.length - 1;
+export const top = (small: boolean) => levels(small).length - 1;
+/** How sharp a level is drawn on a screen with this ratio. */
+export const sharp = (level: Level, ratio: number) => Math.min(Math.max(ratio, level.over ?? 0), level.dpr);
 export const SLOW = 21; // ms. A device that stays above this, under about 48 fps, goes down a level
 export const BUDGET = 9; // ms of drawing per frame. 60 fps gives 16.7, and the page itself needs some of it
 
@@ -27,8 +31,9 @@ export const gainOf = (dots: number, small: boolean) => (small ? 1.5 * Math.sqrt
 /** The highest level that should fit, from the tiny test. A bit hopeful, because the timing behind the question can only lower it.
  *  The numbers come from timing each level on an M4 at 1440 x 900 and 2880 x 1800: work for the dots, for the pixels, and a little for the rest. */
 export function guess(probe: number, small: boolean, area: number, ratio: number) {
-  for (let i = TOP; i > 0; i--) {
-    const { dots, dpr } = levels(small)[i], pixels = area * Math.min(ratio, dpr) ** 2;
+  for (let i = top(small); i > 0; i--) {
+    const level = levels(small)[i], { dots } = level, drawn = sharp(level, ratio);
+    const pixels = area * drawn ** 2 * (drawn > ratio ? 0.3 : 1); // without samples a pixel takes a third of the time
     if (probe * (dots * 1.6e-5 + pixels * 3.6e-7 + 0.2) <= BUDGET * 1.3) return i;
   }
   return 0;

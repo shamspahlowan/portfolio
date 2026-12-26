@@ -7,7 +7,7 @@ import { EXTRA, LINKS, PARTS, ROW, ROWS, STUFF, part } from './chair';
 import { FLOOR, GLOBE, GLOBE_AT, GRAIN, PLACES, WALL } from './campus';
 import { buildAway, type Built } from './build';
 import { createGlow } from './glow';
-import { BUDGET, SLOW, gainOf, governor, levels } from './quality';
+import { BUDGET, SLOW, gainOf, governor, levels, sharp } from './quality';
 import { APP, FILL, ORBITS, THINGS, WORDS, drawWords } from './lexis';
 import { BREAKS, CLASSES, CORE, DRONES, FORMATION, HEARS, KINDS, ROLE, ROTORS, SCAN, belief, ringAt, sweepAt, teach, type Rule } from './swarm';
 import { flat, phone as onPhone, upright } from './screen';
@@ -935,7 +935,7 @@ export async function createScene(canvas: HTMLCanvasElement, small: boolean, lev
 function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, words: ReturnType<typeof drawWords>, built: Built) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance' });
   let spec = levels(small)[level];
-  let dpr = Math.min(devicePixelRatio, spec.dpr);
+  let dpr = sharp(spec, devicePixelRatio);
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   const data = built.data;
@@ -1116,7 +1116,8 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
   function resize() {
     renderer.setPixelRatio(dpr);
     renderer.setSize(innerWidth, innerHeight, false);
-    glow.resize(canvas.width, canvas.height, spec.samples);
+    const over = Math.max(1, dpr / devicePixelRatio);
+    glow.resize(canvas.width, canvas.height, over > 1 ? 0 : spec.samples, over);
     u.uDpr.value = dpr;
     camera.aspect = worldCamera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
@@ -1555,7 +1556,7 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
   /** Go to another level. Only downwards from the one it was built for: there are no more dots than that. */
   function setLevel(next: number) {
     level = next; spec = levels(small)[level];
-    dpr = Math.min(devicePixelRatio, spec.dpr); gain = gainOf(spec.dots, small);
+    dpr = sharp(spec, devicePixelRatio); gain = gainOf(spec.dots, small);
     geometry.setDrawRange(0, spec.dots);
     resize();
   }

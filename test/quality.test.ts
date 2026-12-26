@@ -1,20 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SLOW, TOP, governor, guess, levels, p95 } from '../src/scripts/quality.ts';
+import { SLOW, governor, guess, levels, p95, sharp, top } from '../src/scripts/quality.ts';
 
 test('a faster device never gets a lower level, and every level has more dots than the one below', () => {
   for (const small of [true, false]) {
-    let last = TOP;
+    let last = top(small);
     for (let ms = 0.05; ms < 200; ms *= 1.2) { const at = guess(ms, small, 1440 * 900, 2); assert.ok(at <= last); last = at; }
-    assert.equal(guess(0.01, small, 1440 * 900, 2), TOP);
+    assert.equal(guess(0.01, small, 1440 * 900, 2), top(small));
     assert.equal(guess(Infinity, small, 1440 * 900, 2), 0);
     levels(small).forEach((l, i, all) => assert.ok(!i || l.dots > all[i - 1].dots));
   }
 });
 
 test('the M4 it was timed on gets the top level, and a card ten times slower gets a low one', () => {
-  assert.equal(guess(2.1, false, 1440 * 900, 2), TOP);
+  assert.equal(guess(2.1, false, 1440 * 900, 2), top(false));
+  assert.equal(guess(2.1, false, 2560 * 1344, 1), top(false));
   assert.ok(guess(21, false, 1440 * 900, 1) <= 1);
+});
+
+test('only the top level is drawn sharper than the screen', () => {
+  for (const small of [true, false]) for (const ratio of [0.9, 1, 1.5, 2, 3]) levels(small).forEach((l) => assert.equal(sharp(l, ratio), l.over ? 2 : Math.min(ratio, l.dpr)));
 });
 
 test('a slow device goes down until it is smooth, and stays there', () => {

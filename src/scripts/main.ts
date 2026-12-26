@@ -3,7 +3,7 @@ import type { createScene, World } from './scene';
 import type { Rule } from './swarm';
 import { wireVisitor } from './visitor';
 import { frame, tell } from './perf';
-import { TOP, guess, levels, probe } from './quality';
+import { guess, levels, probe, top } from './quality';
 import { phone } from './screen';
 
 const IDS = ['aiub', 'app', 'work', 'mind', 'signal', 'silicon']; // the same order as BRANCHES in geometry.ts
@@ -25,13 +25,13 @@ let arrived = false;
 
 /** Phones and computers have their own levels. Turning a phone round does not change which it is. */
 const small = Math.min(innerWidth, innerHeight) < 600;
-/** The level this device got last time holds for a day. After that, or on a new device, a quick test guesses it. `?level=0` to 4 forces one. */
+/** The level this device got last time holds for an hour, so one busy moment does not cost it a whole day of quality. After that, or on a new device, a quick test guesses it. `?level=0` to 5 forces one. */
 async function pickLevel() {
-  const forced = /[?&]level=([0-4])/.exec(location.search);
-  if (forced) return { level: +forced[1], how: 'Forced.', forced: true };
+  const forced = /[?&]level=([0-5])/.exec(location.search);
+  if (forced) return { level: Math.min(+forced[1], top(small)), how: 'Forced.', forced: true };
   try {
     const was = JSON.parse(memory.get('level') ?? '');
-    if (was.small === small && Date.now() - was.at < 864e5 && was.level >= 0 && was.level <= TOP) return { level: was.level as number, how: 'Known from the last visit.', forced: false };
+    if (was.small === small && Date.now() - was.at < 36e5 && was.level >= 0 && was.level <= top(small)) return { level: was.level as number, how: 'Known from the last visit.', forced: false };
   } catch { /* nothing kept, or not readable */ }
   const ms = await probe();
   tell({ probe: ms });
@@ -55,7 +55,7 @@ async function boot() {
     report(pick.level);
     scene.onFrame((ms) => { if (begun) frame(worldOf(location.pathname), ms); }, (level) => {
       report(level);
-      clearTimeout(later); // a busy moment must not count for a day, so only a level that lasts is kept
+      clearTimeout(later); // a busy moment must not count, so only a level that lasts is kept
       if (!pick.forced) later = window.setTimeout(() => keepLevel(level), 20000);
     });
     settle = async () => {
