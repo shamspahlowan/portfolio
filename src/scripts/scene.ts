@@ -10,6 +10,7 @@ import { createGlow } from './glow';
 import { BUDGET, SLOW, gainOf, governor, levels } from './quality';
 import { APP, FILL, ORBITS, THINGS, WORDS, drawWords } from './lexis';
 import { BREAKS, CLASSES, CORE, DRONES, FORMATION, HEARS, KINDS, ROLE, ROTORS, SCAN, belief, ringAt, sweepAt, teach, type Rule } from './swarm';
+import { flat, phone as onPhone, upright } from './screen';
 import { TURN, trackAt } from './track';
 import { BODY, BRANCHES, KIND, branchDepth, branchPoint, lineY } from './geometry';
 
@@ -22,6 +23,7 @@ const num = (n: number) => n.toFixed(4);
 /** Shared by the solid line and the particles, so a pulse is in the same place in both. */
 const shared = /* glsl */ `
   uniform float uTime, uMorph, uGrow, uSpan, uAmp, uSpark, uDepth, uRide;
+  uniform float uUp, uFine; // 1 when the line runs down the screen; how wide the loose light around it is
   uniform mat4 uViewHome, uViewTrack;
   uniform vec2 uHomeAt;
   uniform mat3 uTilt;
@@ -34,6 +36,8 @@ const shared = /* glsl */ `
   const float GAP = .9; // distance between pulses
 
   float windAt() { return clamp(uSpan / 6.6, .5, 1.); } // looser coils on narrow screens
+  /** Running down the screen, the line has two ends: it must not cross the words above and below it. */
+  float endAt(float x) { return 1. - uUp * smoothstep(.9, 1.01, abs(x)); }
   float headAt() { return uTime * .27; }
   /** Distance back to the pulse that last passed x. */
   float behind(float x) { return fract((headAt() - x) / GAP) * GAP; }
@@ -445,7 +449,7 @@ const solidVertex = /* glsl */ `
     vec3 b = cross(normalize(t), n);
     float glow = part > 1.5 ? 0. : pulseAt(aAt.x);
     float wake = hover * (1. - hover) * 4. * exp(-pow((s - hover) * 5., 2.)); // runs to the tip when a branch wakes
-    float coil = aCoil.y * mix(.72, 1., uDepth) * (1. + hover * (.5 + 2.2 * s) + (isLine ? .16 * sin(aAt.x * 5. - uTime * .7) : 0.) - glow * .3);
+    float coil = aCoil.y * uFine * mix(.72, 1., uDepth) * (1. + hover * (.5 + 2.2 * s) + (isLine ? .16 * sin(aAt.x * 5. - uTime * .7) : 0.) - glow * .3);
     float turn = aCoil.x + aAt.x * aCoil.w * windAt() - uTime * .7;
     vec3 outward = cos(turn) * n + sin(turn) * b;
     vec3 along = normalize(t + coil * aCoil.w * windAt() * aDir.x * (cos(turn) * b - sin(turn) * n));
@@ -463,7 +467,7 @@ const solidVertex = /* glsl */ `
     float real = mix(thick, aRound.y, r);
     float least = max(.1, -mv.z) * uPixel * .6;
     float wide = real < 1e-5 ? 0. : max(real, least);
-    vThin = real < 1e-5 ? 0. : real / wide;
+    vThin = real < 1e-5 ? 0. : real / wide * mix(endAt(aAt.x), 1., r);
     mv += vNormal * wide;
     vView = -mv;
     gl_Position = projectionMatrix * vec4(mv, 1.);
@@ -482,7 +486,7 @@ const solidVertex = /* glsl */ `
     vFray = isTwig ? smoothstep(.25, 1., s) * 1.05 : isLine ? 0. : smoothstep(.72, 1., s) * .55 * (1. - r);
     if (part > .5 && part < 1.5) vFray = max(vFray, 1.05 * (1. - r)); // the spirals are clouds of particles, and only harden into rails
     vCore = isCore ? 1. : 0.;
-    vLoose = vCore * (1. - r * .75); // how far the surface has come apart into grains
+    vLoose = vCore * (1. - r * .75) * smoothstep(.3, 1., uFine); // how far the surface has come apart into grains
     vGrain = vec2(mix(aAt.x * uSpan, aRide.z, r) * 33., aRound.x / 6.28318 * 10.);
     vCell = vec2(mix(aAt.x * 160., aRide.z * 3., r), aRound.x);
   }
@@ -609,6 +613,7 @@ const vertexShader = /* glsl */ `
       h.y = position.y * 2.6 + uScroll * (.15 + rnd * .3) - uHomeAt.y;
       h.z = position.z;
       h.xy += vec2(sin(uTime * .07 + rnd * 40.), cos(uTime * .05 + rnd * 70.)) * .25;
+      float back = uUp * 1.5708; h.xy = mat2(cos(back), sin(back), -sin(back), cos(back)) * h.xy; // only the line turns
     } else if (isField) {
       h.x = position.x * (uSpan * 1.25 - position.z * .75);
       h.z = position.z;
@@ -628,12 +633,12 @@ const vertexShader = /* glsl */ `
       vec3 n = normalize(cross(vec3(0., 0., 1.), t)), e = cross(normalize(t), n);
       float turn = floor(roll(31.7) * 3.) * 2.0944 + x * (isLine ? 26. : 34.) * windAt() - uTime * .7;
       float glow = pulseAt(x);
-      float coil = .215 * mix(.72, 1., uDepth) * (isLine ? 1. + .16 * sin(x * 5. - uTime * .7) - glow * .3 : .95 * min(1., s * 4.) * (1. - s * .5) * (1. + hover * (.5 + 2.2 * s)));
+      float coil = .215 * uFine * mix(.72, 1., uDepth) * (isLine ? 1. + .16 * sin(x * 5. - uTime * .7) - glow * .3 : .95 * min(1., s * 4.) * (1. - s * .5) * (1. + hover * (.5 + 2.2 * s)));
       // Billows: the stream swells and thins as it goes, thick in the middle and wispy outside
       float billow = .5 + .5 * sin(x * 41. - uTime * .9 + turn * .5) * sin(x * 17. + uTime * .4);
       float far = pow(roll(71.3), 2.2);
       float a = rnd * 211. + uTime * (.3 + rnd * .5);
-      float spread = far * (.05 + .11 * billow + .05 * hover) * (isLine ? 1. : .8);
+      float spread = uFine * far * (.05 + .11 * billow + .05 * hover) * (isLine ? 1. : .8);
       h = stage(path) + (cos(turn) * n + sin(turn) * e) * coil + vec3(sin(a * 1.7) * .9, cos(a), sin(a)) * spread;
       puff = step(.8, roll(7.7)) * (4. + 8. * billow); // a few big soft ones make it read as cloud
       pulse = (.3 + .4 * billow + glow * .9 + hover * .35) * (1. - far * .6) * (.6 + .4 * sin(turn)) * (1. + step(.1, puff) * 1.2) * (isLine ? 2.4 : .75);
@@ -643,7 +648,7 @@ const vertexShader = /* glsl */ `
       float off = pow(drift, 3.5) * (.12 + .3 * roll(43.3)) * (isLine ? 1. : .6) + hover * fract(rnd * 7.7 + uTime * .8) * (.1 + .5 * s);
       float a = aRope.x + rnd * 40. + drift * 1.5;
       float taper = isLine ? 1. : .8 * (1. - .75 * s * s);
-      h = stage(position + vec3(drift * .09 - .03, 0., 0.)) + vec3(0., cos(a), sin(a)) * ((isLine ? .1 : .058) * taper * pow(roll(39.1), .7) + .11 * taper * pow(roll(77.7), 3.) + off);
+      h = stage(position + vec3(drift * .09 - .03, 0., 0.)) + vec3(0., cos(a), sin(a)) * ((isLine ? .1 : .058) * taper * pow(roll(39.1), .7) + uFine * .11 * taper * pow(roll(77.7), 3.) + off * uFine);
       grit = .5 + .5 * cos(a - .5); // lit from above, so the shell still reads as round
       pulse = (isLine ? 2.3 : 1.3) * (.13 + .5 * grit * grit + pulseAt(position.x) * .5) * (.55 + .45 * sin(uTime * (1. + 2. * dice) + rnd * 90.)) * (1. - pow(drift, 3.)) * (1. - off) + hover * .25;
     } else {
@@ -872,6 +877,8 @@ const vertexShader = /* glsl */ `
     }
     else { hc = mix(EMBER, BONE, rnd); ha = (.1 + .22 * rnd * rnd) * step(dice, .5); }
     ha = (ha + front * .5 * step(dice, .15)) * born;
+    if (isField) ha *= 1. - uUp;
+    else if (!isDust) ha *= endAt((h.y - uHomeAt.y) / uSpan);
 
     // Ride light: fades into the distance, with pulses racing ahead of you
     float far = -mv.z;
@@ -961,7 +968,7 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
     uTime: { value: 0 }, uMorph: { value: 0 }, uGrow: { value: 0 }, uStraight: { value: 0 },
     uSpan: { value: 6 }, uAmp: { value: 1.4 }, uDpr: { value: dpr }, uGain: { value: gain },
     uSpark: { value: 0 }, uScroll: { value: 0 }, uFocus: { value: 10 }, uFocusWorld: { value: 8 }, uRide: { value: 0 },
-    uViewHome: { value: new Matrix4() }, uViewTrack: { value: new Matrix4() }, uViewWorld: { value: new Matrix4() }, uDepth: { value: 1 },
+    uViewHome: { value: new Matrix4() }, uViewTrack: { value: new Matrix4() }, uViewWorld: { value: new Matrix4() }, uDepth: { value: 1 }, uUp: { value: 0 }, uFine: { value: 1 },
     uTilt: { value: new Matrix3() }, uSpin: { value: new Matrix3() },
     uHomeAt: { value: new Vector2() }, uPointer: { value: new Vector3() },
     uHover: { value: BRANCHES.map(() => 0) }, uLit: { value: BRANCHES.map(() => 0) }, uFrom: { value: TURN }, uPixel: { value: 0.001 },
@@ -1078,17 +1085,31 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
   const unit = () => (2 * 10 * Math.tan((45 * Math.PI) / 360)) / innerHeight; // world units per CSS pixel at z = 0
 
   let glide = 0; // from one page with the line to another: it slides to its new place
-  const was = { y: 0, amp: 1 };
+  const was = { x: 0, y: 0, amp: 1, span: 1, up: 0 };
+  let held = false; // the line stands where another page had drawn it, and waits for the timeline page
+  let tall = false; // on an upright phone the timeline runs down the screen, with branches to both sides
+  /** The part of a phone's screen that the page leaves for the 3D: above the words, or beside them. In CSS pixels. */
+  const sky = { x: 0, y: 0, w: 1, h: 1 };
+  function measureSky() {
+    if (!onPhone()) return;
+    const words = (document.querySelector('.scene > div') ?? document.querySelector('.world'))?.getBoundingClientRect(), top = document.querySelector<HTMLElement>('.bar')?.offsetHeight ?? 0;
+    if (!words) Object.assign(sky, { x: 0, y: top, w: innerWidth, h: innerHeight - top });
+    else if (flat()) Object.assign(sky, { x: 0, y: top, w: words.left, h: innerHeight - top });
+    else Object.assign(sky, { x: 0, y: top, w: innerWidth, h: words.top + scrollY - top });
+  }
   function measure() {
     if (!stage?.isConnected) return;
     const r = stage.getBoundingClientRect();
-    const k = unit();
-    u.uSpan.value = (innerWidth / 2) * k;
+    const k = unit(), across = (innerWidth / 2) * k, down = (r.height / 2) * k;
+    tall = upright() && !!labels[0];
     const g = ease(glide);
-    u.uAmp.value = (r.height / 2) * k * (1 - g) + was.amp * g;
-    u.uHomeAt.value.set(0, (innerHeight / 2 - (r.top + r.height / 2)) * k * (1 - g) + was.y * g);
+    u.uSpan.value = (tall ? down : across) * (1 - g) + was.span * g;
+    u.uAmp.value = (tall ? across : down) * (1 - g) + was.amp * g;
+    u.uUp.value = +tall * (1 - g) + was.up * g;
+    u.uHomeAt.value.set(was.x * g, (innerHeight / 2 - (r.top + r.height / 2)) * k * (1 - g) + was.y * g);
     u.uScroll.value = scrollY * k;
-    u.uDepth.value = innerWidth < 800 ? 0.45 : 1; // less swing on phones, so labels stay on screen
+    u.uDepth.value = onPhone() ? 0.45 : 1; // less swing on phones, so labels stay on screen
+    u.uFine.value = onPhone() ? 0.55 : 1;
     box = r;
   }
 
@@ -1101,13 +1122,14 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
     camera.updateProjectionMatrix();
     worldCamera.updateProjectionMatrix();
     measure();
+    measureSky();
     invalidate();
   }
 
   /** Turn the whole timeline, and the chip, with the pointer and a slow drift of their own. */
   let facing = 0; // how far the phone's world is turned
   const mirror = new Matrix4().makeScale(-1, 1, 1);
-  const euler = new Euler(), matrix = new Matrix4(), lean = new Vector2();
+  const euler = new Euler(), matrix = new Matrix4(), quarter = new Matrix4(), lean = new Vector2();
   /** The visitor's own view of the campus: turned, tilted and zoomed from where the page puts it. `free` is 1 while they look around without the words. */
   const pose0 = () => ({ yaw: 0, pitch: 0, zoom: 1, at: new Vector3() });
   const view = { on: false, touched: false, free: 0, held: 0, pace: 3, now: pose0(), goal: pose0() };
@@ -1123,8 +1145,10 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
     lean.x += (pointer.x * pointer.on - lean.x) * k;
     lean.y += (pointer.y * pointer.on - lean.y) * k;
     const open = (1 - clamp(u.uGrow.value)) ** 2; // the opening starts looking down the line, then swings round
-    euler.set(0.1 - lean.y * 0.13 + Math.sin(t * 0.23) * 0.03 + open * 0.25, lean.x * 0.2 + Math.sin(t * 0.17) * 0.07 - open * 1.25, 0);
-    u.uTilt.value.setFromMatrix4(matrix.makeRotationFromEuler(euler));
+    euler.set(0.1 - (tall ? lean.x : lean.y) * 0.13 + Math.sin(t * 0.23) * 0.03 + open * 0.25, (tall ? lean.y : lean.x) * 0.2 + Math.sin(t * 0.17) * 0.07 - open * 1.25, 0);
+    matrix.makeRotationFromEuler(euler);
+    if (u.uUp.value) matrix.premultiply(quarter.makeRotationZ((-Math.PI / 2) * u.uUp.value));
+    u.uTilt.value.setFromMatrix4(matrix);
     const arriving = 1 - u.uStraight.value;
     if (u.uWorld.value === PLACE.app) {
       facing = -0.24 + lean.x * 0.4 + Math.sin(t * 0.21) * 0.1 - arriving * 1.5;
@@ -1168,7 +1192,7 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
   function project(x: number, y: number, z: number) {
     spot.set(x * u.uSpan.value, (y + Math.sin(x * 3 + u.uTime.value * 0.5) * 0.035) * u.uAmp.value, z * u.uDepth.value);
     spot.applyMatrix3(u.uTilt.value);
-    spot.y += u.uHomeAt.value.y;
+    spot.x += u.uHomeAt.value.x; spot.y += u.uHomeAt.value.y;
     spot.project(camera);
     return { x: ((spot.x + 1) / 2) * innerWidth, y: ((1 - spot.y) / 2) * innerHeight };
   }
@@ -1177,8 +1201,9 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
     if (!stage?.isConnected || progress > 0.02) return;
     labels.forEach((el, i) => {
       if (!el) return;
-      const at = onScreen(i, 1), top = Math.max(at.y - box.top, innerWidth < 800 ? 62 : 34); // the name stays inside the stage
-      el.style.transform = `translate(${(at.x - box.left).toFixed(1)}px, ${top.toFixed(1)}px)`;
+      const at = onScreen(i, 1), top = Math.max(at.y - box.top, onPhone() ? 62 : 34); // the name stays inside the stage
+      const left = tall ? clamp(at.x, 58, innerWidth - 58) : at.x; // under its tip, but never cut off at the edge
+      el.style.transform = `translate(${(left - box.left).toFixed(1)}px, ${top.toFixed(1)}px)`;
     });
     stage.classList.toggle('grown', u.uGrow.value > 0.8);
   }
@@ -1228,7 +1253,7 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
   const target = new Vector3();
   function runWords(dt: number, calm: boolean) {
     if (u.uWorld.value !== PLACE.app) return;
-    const t = u.uTime.value, stacked = innerWidth < 800;
+    const t = u.uTime.value, stacked = onPhone();
     const reach = (u.uReach.value = stacked ? 0.66 : 1);
     u.uFlash.value = Math.max(0, u.uFlash.value - dt * 1.1);
     u.uSwap.value = Math.min(1, u.uSwap.value + dt * 1.1);
@@ -1286,7 +1311,7 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
     const loops = tale > 2.5 && tale < 4.5;
     if (calm) u.uRound.value = pose; // one moment of a round
     else if (learn > 0.9) u.uRound.value = u.uRound.value >= 1 && loops ? 0 : Math.min(1, u.uRound.value + dt / 5.5);
-    u.uGap.value = innerWidth < 800 ? 0.85 : Math.min(0.85, Math.max(0.5, (0.75 * innerHeight) / innerWidth));
+    u.uGap.value = onPhone() ? 0.85 : Math.min(0.85, Math.max(0.5, (0.75 * innerHeight) / innerWidth));
     const ill = tale > 3.5 ? broken : 0;
     const answers = FORMATION.map((_, i) => belief(i, BREAKS.slice(0, ill).some((b) => b === i)));
     const taught = teach(answers, rule), says = CLASSES[taught.indexOf(Math.max(...taught))];
@@ -1300,7 +1325,7 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
     if (says !== verdict) judge((verdict = says));
     const arrived = progress > 0.95 && u.uStraight.value > 0.4;
     bearing += clamp(goal - bearing, -dt * 1.5, dt * 1.5);
-    const step = Math.min(dt, 0.05), narrow = innerWidth < 800;
+    const step = Math.min(dt, 0.05), narrow = onPhone();
 
     fly.forEach((d, i) => {
       const p = FORMATION[i], wander = calm ? 0 : 1;
@@ -1400,11 +1425,12 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
   /** The names on the buildings. They show while the whole campus is in view. */
   function placePins() {
     const show = u.uWorld.value === PLACE.aiub && progress === 1 && view.now.zoom > 0.8;
-    const under = innerWidth < 800 ? 196 - scrollY : 0; // on phones a name never covers the links at the top
+    const under = onPhone() ? sky.y + 56 - (flat() ? 0 : scrollY) : 0; // on phones a name never covers the links at the top
     for (const { el, at } of pins) {
-      el.classList.toggle('on', show);
-      if (!show) continue;
       spot.set(...at).applyMatrix3(u.uSpin.value).project(worldCamera);
+      const on = show && !(onPhone() && Math.abs(spot.x) > 0.78); // a name that would be cut off at the edge
+      el.classList.toggle('on', on);
+      if (!on) continue;
       el.style.transform = `translate(${(((spot.x + 1) / 2) * innerWidth).toFixed(1)}px, ${Math.max(under, ((1 - spot.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
     }
   }
@@ -1424,6 +1450,8 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
     camera.position.set(0, 0, 10).lerp(a, dive);
     a.set(x2 * u.uSpan.value, lineY(x2) * u.uAmp.value + 0.1, 0).applyMatrix3(u.uTilt.value).add(home());
     look.set(0, 0, 0).lerp(a, riding ? smooth(0, 0.17, progress) : 0);
+    camera.up.set(0, 1, 0);
+    if (tall && dive) camera.up.lerp(a.set(0, 1, 0).applyMatrix3(u.uTilt.value), dive); // roll with it, so down the screen becomes straight ahead
     camera.lookAt(look);
     const fov = riding ? 45 + 30 * smooth(0.05, 0.3, progress) * (1 - smooth(0.8, 1, progress)) : 45; // a wider lens feels faster
     if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -1442,12 +1470,14 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
 
     // On wide screens the chip sits right of the text; on phones it sits above it.
     const flying = u.uWorld.value === PLACE.signal;
+    const fit = (wide: number, high = wide * 0.8) => innerHeight * Math.max(wide / sky.w, high / sky.h); // how far back this much of a world fills the sky
+    const drop = Math.tan(Math.PI / 8) * (1 - (2 * sky.y + sky.h) / innerHeight); // look this much lower, and it is in the middle of the sky
     if (flying) {
       const wide = innerWidth / innerHeight;
-      if (innerWidth < 800) {
-        const d = 7.8 / wide;
+      if (onPhone()) {
+        const d = fit(7.8, 4.6);
         const [y, look] = shot([[2.6, 3], [3.8, 1.9], [6.4, 2.1], [6.4, 2.1], [6.4, 2.1], [3.2, 2.5]]);
-        worldAt.set(0, y, d); worldLook.set(0, look - 0.105 * d, 0);
+        worldAt.set(0, y, d); worldLook.set(0, look - drop * d, 0);
       } else {
         const k = Math.max(1, 1.5 / wide), x = -3.52 * k * wide * clamp(0.3 + (1.6 - wide) * 0.27, 0.3, 0.52);
         const [y, z, look] = shot([[1.1, 9.2, 2.2], [3.7, 8.7, 1.75], [4.7, 9.4, 1.95], [4.4, 9.2, 1.95], [4.1, 9, 1.95], [2.1, 8, 2.35]]);
@@ -1462,14 +1492,14 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
       }
     } else if (u.uWorld.value === PLACE.app) {
       const wide = innerWidth / innerHeight;
-      if (innerWidth < 800) { const d = 5.3 / wide; worldAt.set(0, 1 - 0.13 * d, d); worldLook.set(0, -0.137 * d, 0); }
+      if (onPhone()) { const d = fit(6.2); worldAt.set(0, 1 - drop * d, d); worldLook.set(0, -0.3 - drop * d, 0); }
       else {
         const k = Math.max(1, 1.5 / wide), x = 3.52 * k * wide * clamp(0.36 + (1.6 - wide) * 0.27, 0.36, 0.44); // left of the flashcard
         worldAt.set(x, 1.4 * k, 7.9 * k); worldLook.set(x, -0.05, 0);
       }
     } else if (u.uWorld.value === PLACE.aiub) {
       const wide = innerWidth / innerHeight;
-      if (innerWidth < 800) { const d = 6.6 / wide; worldAt.set(-0.1, 0.36 * d, d); worldLook.set(-0.1, 1.1 - 0.13 * d, 0); }
+      if (onPhone()) { const d = fit(9.4, 5.4); worldAt.set(-0.1, 0.36 * d, d); worldLook.set(-0.1, 0.5 - drop * d, 0); }
       else {
         const k = Math.max(1, 1.6 / wide);
         worldAt.set(-0.35, 5.4 * k, 10.1 * k); worldLook.set(-0.35, -0.15, 0);
@@ -1480,16 +1510,20 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
       worldAt.set(s * Math.cos(pitch), Math.sin(pitch), c * Math.cos(pitch)).multiplyScalar(far * now.zoom).add(worldLook);
     } else if (u.uWorld.value === PLACE.mind) {
       const wide = innerWidth / innerHeight;
-      if (innerWidth < 800) { const d = (6 + 2.4 * ease(apart)) / wide; worldAt.set(0, 2.4, d); worldLook.set(0, 1.2 - 0.1 * d, 0); } // step back when it opens
+      if (onPhone()) { const d = fit(5.4 + 2.6 * ease(apart)); worldAt.set(0, 2.4, d); worldLook.set(0, 0.9 - drop * d, 0); } // step back when it opens
       else { // in the middle, between the title and the button
         const k = Math.max(1, 1.3 / wide) * (1.12 + 0.28 * ease(apart)) * clamp(860 / innerHeight, 1, 1.4); // smaller in a short window, where the words take more of it
         worldAt.set(0, 3 * k, 8.5 * k); worldLook.set(0, 0.62, 0);
       }
-    } else if (innerWidth < 800) { worldAt.set(0.4, -8.6, 9.2); worldLook.set(0.15, -1.55, 0); }
+    } else if (onPhone()) { const d = fit(8.2, 4.6); worldAt.set(0.03 * d, -0.68 * d, 0.73 * d); worldLook.set(0.012 * d, -drop * d, 0); }
     else { worldAt.set(-1.6, -7.6, 5.4); worldLook.set(-0.7, -0.75, 0.1); }
-    if (innerWidth < 800 && !flying) { // scrolls away with the page, so the words never run over it
-      const lift = (1 - view.free) * (scrollY / innerHeight) * 0.83 * worldAt.distanceTo(worldLook);
-      worldAt.y -= lift; worldLook.y -= lift;
+    if (onPhone()) { // slide the picture: beside the words on a phone on its side, and otherwise away with the page, so the words never run over it
+      const free = (1 - view.free) * (flying ? 1 - smooth(0, 1, u.uOver.value) : 1), high = 2 * Math.tan(Math.PI / 8) * worldAt.distanceTo(worldLook); // how much of the world is as high as the screen
+      const right = a.copy(worldLook).sub(worldAt).cross(up.set(0, 1, 0)).normalize();
+      if (flat()) right.multiplyScalar(((innerWidth - sky.w) / 2 / innerHeight) * high * free);
+      else if (!flying) right.cross(look.copy(worldLook).sub(worldAt).normalize()).multiplyScalar(((-scrollY / innerHeight) * free - 0.1 * view.free) * high); // and up from the buttons of the campus tour
+      else right.set(0, 0, 0);
+      worldAt.add(right); worldLook.add(right);
     }
     u.uFocusWorld.value = (u.uWorld.value === PLACE.aiub ? worldAt.distanceTo(worldLook) : worldAt.length()) * (u.uWorld.value ? 0.96 : 0.86); // focus just in front of the chip
     a.copy(worldAt).sub(worldLook);
@@ -1525,8 +1559,19 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
     geometry.setDrawRange(0, spec.dots);
     resize();
   }
+  // The ride glitches three times: leaving the line, halfway, and hardest where the track breaks up. The way back only once.
+  const SLIPS = [[0.05, 0.1, 0.6], [0.4, 0.08, 0.7], [0.72, 0.14, 1]], BACK = [[0.42, 0.16, 0.6]]; // from, how long, how hard
+  function glitch() {
+    if (still.matches || progress === 0 || progress === 1) return 0;
+    for (const [from, long, hard] of riding ? SLIPS : BACK) {
+      const t = (progress - from) / long;
+      if (t >= 0 && t < 1) return hard * (1 - t * t);
+    }
+    return 0;
+  }
   function draw() {
-    if (spec.glow) glow.render(scene, camera);
+    const broken = glitch(); // on the lowest level too, which has no glow
+    if (spec.glow || broken) glow.render(scene, camera, spec.glow, broken, Math.floor(u.uTime.value * 18));
     else { renderer.setRenderTarget(null); renderer.render(scene, camera); }
   }
 
@@ -1624,9 +1669,18 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
       started = true;
       invalidate();
     },
+    /** Stand the bare line up at x, as tall as the screen, with branches this long. The timeline page takes it from there. */
+    enter(x: number, reach: number) {
+      const k = unit();
+      u.uSpan.value = (innerHeight / 2) * k; u.uAmp.value = reach * k; u.uUp.value = 1; u.uScroll.value = 0;
+      u.uHomeAt.value.set((x - innerWidth / 2) * k, 0);
+      held = true;
+      this.start(2.8, 0.42);
+    },
     /** Point the scene at the page that is now in the document. */
     attach(next: World, instant: boolean) {
-      if (stage && !instant && next === 'home' && progress === 0 && !still.matches) { glide = 1; was.y = u.uHomeAt.value.y; was.amp = u.uAmp.value; }
+      if ((stage || held) && !instant && next === 'home' && progress === 0 && !still.matches) { glide = 1; was.x = u.uHomeAt.value.x; was.y = u.uHomeAt.value.y; was.amp = u.uAmp.value; was.span = u.uSpan.value; was.up = u.uUp.value; }
+      held = false;
       stage = document.querySelector('[data-stage]');
       settle.disconnect(); settle.observe(document.body); if (stage) settle.observe(stage);
       labels = BRANCHES.map((branch) => document.querySelector<HTMLElement>(`[data-branch="${branch.id}"]`));
@@ -1665,7 +1719,7 @@ function assemble(canvas: HTMLCanvasElement, small: boolean, level: number, word
       visit(i: number) {
         const { at, yaw, pitch, zoom } = PLACES[i], from = view.now.yaw;
         view.pace = 2.4;
-        view.goal = { yaw: from + Math.atan2(Math.sin(yaw - from), Math.cos(yaw - from)), pitch, zoom: zoom * (i === 0 && innerWidth < 800 ? 1.3 : 1), at: new Vector3(...at) }; // the short way round
+        view.goal = { yaw: from + Math.atan2(Math.sin(yaw - from), Math.cos(yaw - from)), pitch, zoom: zoom, at: new Vector3(...at) }; // the short way round
         tidy();
       },
       turn(x: number, y: number) { view.touched = true; view.pace = 14; view.goal.yaw -= x; view.goal.pitch += y; tidy(); },

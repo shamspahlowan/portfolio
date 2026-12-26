@@ -1,8 +1,11 @@
 ---
+import { Image } from 'astro:assets';
+import me from '../assets/me.jpg';
 import Base from '../layouts/Base.astro';
+import { seeded } from '../scripts/geometry';
 
 const jobs = [
-  'Shipped 10+ Flutter features to production as the sole mobile developer on the project, working directly with an international client.',
+  'Shipped 10+ Flutter features to production as the only mobile developer on the project, working directly with an international client.',
   'Built REST APIs and backend services on Supabase and Firebase for sign-in, real-time sync and storage.',
   'Refactored the app into Clean Architecture and the repository pattern, with Riverpod for state.',
   'Handled the releases, from development to the published app.',
@@ -10,22 +13,22 @@ const jobs = [
 const projects = [
   {
     name: 'Lexis', when: 'November 2026, in progress', repo: '',
-    what: 'A GRE vocabulary app that plans new words around the test date and brings each one back before it is forgotten, using the FSRS scheduler. Has flashcards, timed Verbal practice and a listening mode. Not released yet.',
+    what: 'A GRE vocabulary app. It plans new words around your test date and uses the FSRS scheduler to bring each one back before you forget it. It has flashcards, timed Verbal practice and a listening mode, and it isn\'t released yet.',
     stack: 'Flutter, Riverpod, Drift (SQLite), FSRS',
   },
   {
     name: 'WheelAssist', when: 'May 2026', repo: 'wheel_assist',
-    what: 'A phone app that drives a smart wheelchair by touch, voice, tilt or AI detection. Commands go over Bluetooth Low Energy. A YOLO model runs on the phone in a separate Dart isolate, so the controls keep responding. Academic team project.',
+    what: 'A phone app that drives a smart wheelchair by touch, voice, tilt or AI detection. It sends the commands over Bluetooth Low Energy, and a YOLO model runs on the phone in a separate Dart isolate so the controls keep responding. This was an academic team project.',
     stack: 'Flutter, BLE, TensorFlow Lite, YOLO, ESP32',
   },
   {
     name: 'Resonance', when: 'January 2026', repo: 'life_calender',
-    what: 'A live wallpaper that shows the year as a grid of dots and updates itself every day. The dots are custom-painted, and native Android code sets the wallpaper.',
+    what: 'A live wallpaper that shows your year as a grid of dots and updates itself every day. I painted the dots with CustomPainter, and native Android code sets the wallpaper.',
     stack: 'Flutter, CustomPainter, MethodChannel, FFI',
   },
   {
     name: 'Digit Recognizer', when: 'December 2025', repo: 'digit_recognizer',
-    what: 'Draw a digit and a neural network on the phone reads it as you go.',
+    what: 'You draw a digit and a neural network on the phone reads it while you draw.',
     stack: 'Flutter, TensorFlow Lite',
   },
 ];
@@ -36,19 +39,47 @@ const skills = [
   ['Backend', 'Go, Node.js, REST APIs, PostgreSQL, Supabase, Firebase'],
   ['Also', 'Python, JavaScript, Git, Figma, Linux'],
 ];
+
+/** One piece of the burnt edge, as a picture that repeats: down the side of the paper, or along its bottom on a phone. */
+const LONG = 720;
+const burnt = seeded(11);
+const edge = Array.from({ length: 81 }, (_, i) => {
+  const t = (i % 80) / 80; // it ends where it began, so the pieces join
+  return [36 + 7 * Math.sin(t * Math.PI * 4) + 4 * Math.sin(t * Math.PI * 14 + 1) + (i % 80 ? (burnt() - 0.5) * 9 : 0), (i / 80) * LONG];
+});
+const tear = (across: boolean, glow: boolean) => {
+  const points = (back = 0) => edge.map(([x, y]) => [x - back, y]).map(([x, y]) => (across ? `${y.toFixed(1)} ${x.toFixed(1)}` : `${x.toFixed(1)} ${y.toFixed(1)}`)).join('L');
+  const rest = across ? `L${LONG} 64L0 64Z` : `L64 ${LONG}L64 0Z`;
+  const lines = glow
+    ? [['#f2622e', 13, 0.12], ['#f2622e', 6, 0.35], ['#ed9e33', 2.4, 0.95], ['#ffe9c4', 0.9, 1]].map(([color, width, light]) => `<path d="M${points()}" fill="none" stroke="${color}" stroke-width="${width}" stroke-opacity="${light}"/>`)
+    : [[15, 0.22], [9, 0.45], [4, 0.75]].map(([back, dark]) => `<path d="M${points(back)}${rest}" fill="#2a1205" fill-opacity="${dark}"/>`).concat(`<path d="M${points()}${rest}" fill="#0a0807"/>`);
+  const [w, h] = across ? [LONG, 64] : [64, LONG];
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${lines.join('')}</svg>`)}")`;
+};
 ---
 <Base
   world="facts"
   title="Just the facts · Shams Pahlowan Soad"
-  description="Experience, projects and contact details for Shams Pahlowan Soad, a software engineer in Dhaka working on mobile and on-device AI."
+  description="My experience, projects and contact details. I'm Shams Pahlowan Soad, a software engineer in Dhaka working on mobile and on-device AI."
 >
-  <article class="facts">
+  <article class="facts dossier corners">
+    <div class="paper">
+    <p class="strip screen"><span>Life line created 09.10.2003</span><span data-born="2003-10-09T00:00:00+06:00"></span></p>
+    <div class="id">
+    <div class="face screen">
+      <Image src={me} alt="Portrait of Shams Pahlowan Soad in a checked shirt and dark tie" width={360} height={457} loading="eager" />
+      <ol class="years" aria-hidden="true">{[2026, 2022, 2003].map((y) => <li>{y}</li>)}</ol>
+      <p class="stamp">Still branching</p>
+    </div>
+    <div>
     <h1>Just the facts</h1>
     <p class="paper-name">Shams Pahlowan Soad</p>
     <p class="paper-links"><a href="https://shamspahlowan.me">shamspahlowan.me</a> · <a href="https://github.com/shamspahlowan">github.com/shamspahlowan</a> · <a href="https://www.linkedin.com/in/shams-pahlowan">linkedin.com/in/shams-pahlowan</a></p>
-    <p class="lead">I build mobile apps that run AI on the device and talk to real hardware. I'm based in Dhaka, Bangladesh.</p>
+    <p class="lead">I build mobile apps that run AI on the phone and talk to real hardware. I'm based in Dhaka, Bangladesh.</p>
     <p class="lead"><a href="mailto:hello@shamspahlowan.me">hello@shamspahlowan.me</a></p>
     <p class="screen lead"><a href="/shams-pahlowan-soad-cv.pdf" download>Download this as a PDF</a></p>
+    </div>
+    </div>
 
     <section>
       <h2>Experience</h2>
@@ -78,9 +109,9 @@ const skills = [
       <div>
         <h3><a href="https://github.com/shamspahlowan/distributed-sensing-research">Federated distillation</a></h3>
         <p class="when">Since October 2026, in progress</p>
-        <p>How small devices can learn from each other without sharing their data, and how to tell when shared knowledge will help.</p>
-        <p>I work with federated learning, federated distillation, LiDAR point clouds, and trust and uncertainty in swarms of drones. The question I'm on is how a device can tell whose knowledge to trust, when a broken sensor can still sound sure.</p>
-        <p class="screen"><a href="/signal/">The idea in six scenes, with the maths and the papers</a></p>
+        <p>I'm researching how small devices can learn from each other without sharing their data, and how to tell when that shared knowledge will help.</p>
+        <p>I work with federated learning, federated distillation, LiDAR point clouds, and trust and uncertainty in swarms of drones. Right now I'm on one question: how can a device tell whose knowledge to trust, when a broken sensor can still sound sure?</p>
+        <p class="screen"><a href="/signal/">See the idea in six scenes, with the maths and the papers</a></p>
       </div>
     </section>
 
@@ -101,12 +132,25 @@ const skills = [
     <section>
       <h2>Also</h2>
       <div>
-        <p>Top 100 teams nationally, Solvio AI Hackathon.</p>
-        <p>Speaks English (fluent) and Bengali (native).</p>
+        <p>My team was in the top 100 nationally at the Solvio AI Hackathon.</p>
+        <p>I speak English (fluent) and Bengali (native).</p>
         <p><a href="https://shamspahlowan.github.io/learn/">Shams learns</a>, my public machine learning notes.</p>
       </div>
     </section>
-    <a class="back" href="/">Back to the timeline</a>
-    <p class="screen when">© 2026 Shams Pahlowan Soad. Designed and built by me.</p>
+    <p class="screen when mark">© 2026 Shams Pahlowan Soad. Designed and built by me.</p>
+    </div>
+
+    <aside class="rift" data-rift aria-labelledby="rift-title" style={`--edge:${tear(false, false)};--ember-edge:${tear(false, true)};--edge-across:${tear(true, false)};--ember-across:${tear(true, true)}`}>
+      <i class="burn" aria-hidden="true"></i>
+      <div class="hole">
+        <canvas aria-hidden="true"></canvas>
+        <div class="dare">
+          <p class="tag-line">Timeline alert</p>
+          <h2 id="rift-title">Do you still want to see my timeline?</h2>
+          <p>This is only the paper version. The real one is in 3D, and you can ride it.</p>
+          <a href="/">Yes, open it</a>
+        </div>
+      </div>
+    </aside>
   </article>
 </Base>

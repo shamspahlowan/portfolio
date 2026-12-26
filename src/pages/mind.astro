@@ -3,9 +3,9 @@ import Base from '../layouts/Base.astro';
 
 // What each part does, from the WheelAssist app's own code.
 const parts = [
-  { name: 'Camera', does: 'Streams what is ahead to the phone over Wi-Fi.' },
-  { name: 'Phone', does: 'Runs a YOLO model by itself, on its own thread, so the controls keep responding.' },
-  { name: 'ESP32', does: 'Takes the command over Bluetooth.' },
+  { name: 'Camera', does: "Streams what's ahead to the phone over Wi-Fi." },
+  { name: 'Phone', does: "Runs a YOLO model on a separate thread, so the controls don't freeze." },
+  { name: 'ESP32', does: 'Gets the commands over Bluetooth.' },
   { name: 'Motors', does: 'Turn the wheels, or stop them.' },
 ];
 const tags = { camera: 'Camera', phone: 'Phone', esp32: 'ESP32', motorR: 'Motor', battery: 'Battery' };
@@ -13,15 +13,15 @@ const tags = { camera: 'Camera', phone: 'Phone', esp32: 'ESP32', motorR: 'Motor'
 <Base
   world="mind"
   title="Mind · Shams Pahlowan Soad"
-  description="WheelAssist, a smart wheelchair that stops itself because the phone can see. Take it apart and look inside."
+  description="WheelAssist, a smart wheelchair my app drives. The phone watches the road and stops it when something is in the way. You can take it apart here."
 >
   <article class="world">
     <div class="intro">
       <p class="status">Mind / built</p>
       <h1>Can the phone think for itself?</h1>
     </div>
-    <p class="left">A little. In WheelAssist it can look ahead. You drive the wheelchair by touch, voice or tilt. When something big is straight ahead, the phone sees it and stops the wheels. The detection runs on the phone itself.</p>
-    <p class="right">It was an academic team project. I built the app: the Bluetooth link, the voice commands and the screens.</p>
+    <p class="left">A little. In WheelAssist you drive the wheelchair with your voice, a tilt or a touch, and the phone watches the road for you. When something big is straight ahead it stops the wheels, and all of that detection runs on the phone itself.</p>
+    <p class="right">It was an academic team project, and I built the app with the Bluetooth link, the voice commands and the screens. When someone is sitting in the thing your code is moving, you care about every millisecond.</p>
     <div class="start">
       <button type="button" class="big" data-unfold>Take it apart</button>
       <p data-state></p>

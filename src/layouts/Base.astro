@@ -3,6 +3,7 @@ import '@fontsource/departure-mono/latin-400.css';
 import '@fontsource-variable/instrument-sans/wght.css';
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
+import Onward from '../components/Onward.astro';
 
 interface Props { title: string; description: string; world: 'home' | 'silicon' | 'mind' | 'app' | 'signal' | 'aiub' | 'facts' }
 const { title, description, world } = Astro.props;
@@ -55,7 +56,9 @@ const wave = (x: number) => +(12 + 3 * Math.sin(x / 26)).toFixed(1);
         <svg viewBox="22 32 212 192" aria-hidden="true"><path pathLength="1" d="M38 208H128A40 40 0 0 0 128 128H104A40 40 0 0 1 104 48H218" /><path class="twig" d="M202 128H218" /></svg>Shams Pahlowan Soad
       </a>
       {path !== '/' && <a class="to-line" href="/"><span aria-hidden="true">←</span> Timeline</a>}
-      {path === '/' ? <p>Software engineer: mobile and on-device AI</p> : (
+      {path === '/' && <p>Software engineer: mobile and on-device AI</p>}
+      <div class="menu corners" id="menu" popover>
+      {path !== '/' && (
         <nav class="mini-line" aria-label="Branches of the timeline">
           <svg viewBox="0 0 192 32" aria-hidden="true"><path d={`M0 ${wave(0)}${Array.from({ length: 32 }, (_, i) => `L${(i + 1) * 6} ${wave((i + 1) * 6)}`).join('')}`} /></svg>
           {places.map(([id, name, href], i) => (
@@ -69,8 +72,11 @@ const wave = (x: number) => +(12 + 3 * Math.sin(x / 26)).toFixed(1);
           <a href={href} download={href.endsWith('.pdf') || undefined} aria-current={path === href ? 'page' : undefined}>{name}</a>
         ))}
       </nav>
+      </div>
+      <a class="hi" href="/contact/" aria-current={path === '/contact/' ? 'page' : undefined}>Contact</a>
+      <button class="more" type="button" popovertarget="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h11" /></svg></button>
     </header>
-    <main id="content"><slot /></main>
+    <main id="content"><slot />{path !== '/signal/' && <Onward />}</main>
     <script>import '../scripts/main';</script>
   </body>
 </html>

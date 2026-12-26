@@ -10,7 +10,7 @@ const about = [
 <Base
   world="home"
   title="Contact · Shams Pahlowan Soad"
-  description="Write to Shams Pahlowan Soad, a software engineer in Dhaka, about a job, a project or research."
+  description="Write to me about a job, a project or research. I'm Shams Pahlowan Soad, a software engineer in Dhaka."
 >
   <div class="crossing">
     <h1>Our lines crossed.</h1>
@@ -20,7 +20,7 @@ const about = [
   <section class="write" aria-labelledby="write-title">
     <h2 id="write-title">What brings you here?</h2>
     <ul>{about.map(([label, subject]) => <li><a href={`mailto:${email}?subject=${encodeURIComponent(subject)}`}>{label}</a></li>)}</ul>
-    <p>Each one opens an email to me. Or copy my address: <button type="button" data-copy={email}>{email}</button> <span role="status" data-copied></span></p>
+    <p>Pick one and it opens an email to me, or just copy my address: <button type="button" data-copy={email}>{email}</button> <span role="status" data-copied></span></p>
     <p>I'm also on <a href="https://www.linkedin.com/in/shams-pahlowan">LinkedIn</a> and <a href="https://github.com/shamspahlowan">GitHub</a>.</p>
     <a class="back" href="/">Back to the timeline</a>
     <p class="mark">© 2026 Shams Pahlowan Soad. Designed and built by me.</p>

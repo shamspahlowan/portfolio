@@ -1,0 +1,11 @@
+---
+// Only on phones: from the end of one branch straight to the next, without going back to the timeline.
+const next = [['/aiub/', 'App', '/app/'], ['/app/', 'Work', '/facts/'], ['/facts/', 'Mind', '/mind/'], ['/mind/', 'Signal', '/signal/'], ['/signal/', 'Silicon', '/silicon/'], ['/silicon/', 'Contact', '/contact/']]
+  .find(([from]) => Astro.url.pathname.startsWith(from));
+---
+{next && (
+  <nav class="onward" aria-label="Where to go next">
+    <a href="/"><span aria-hidden="true">←</span> Timeline</a>
+    <a href={next[2]}>Next: {next[1]} <span aria-hidden="true">→</span></a>
+  </nav>
+)}

@@ -1,5 +1,6 @@
 // The FedAvg lesson: a round you can play, stop and break. The models are really trained here, by fedavg.ts.
 import { DRONES, WEIGHTS, angleOf, average, exam, fresh, guess, scans, score, train, truth, type Dot } from './fedavg';
+import { flat, phone } from './screen';
 
 type Ring = { x: number; y: number; r: number };
 const START = 7; // one start for everybody, so that every visitor sees the same run
@@ -7,10 +8,10 @@ const GRID = 34;
 const STEPS = [5, 25, 100, 400];
 const SECONDS = [1.5, 2.4, 1.5, 3];
 const SAY = [
-  'Send. A copy of the shared model goes to every drone.',
-  'Train. Each drone fits its copy to its own dots. The dots stay home.',
-  'Return. Only the weights fly back.',
-  'Average. Column by column. More dots, thicker row, bigger say.',
+  'Send: every drone gets a copy of the shared model.',
+  'Train: each drone fits its copy to its own dots, and the dots stay there.',
+  'Return: only the weights fly back.',
+  'Average: column by column. A drone with more dots has a thicker row and a bigger say.',
 ];
 const BONE = '#f3e9dc', AMBER = '#ed9e33', EMBER = '#f2622e';
 const ease = (t: number) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
@@ -210,8 +211,8 @@ export function start(page: HTMLElement, hang: (ring: Ring) => void) {
   function reveal() {
     const { shared: s, alone } = log[1];
     answer.textContent = s > alone + 0.02
-      ? `Better than one drone. Alone, they get ${percent(alone)} right on average. Their average gets ${percent(s)}. They all started from the same model, so each one's changes can add to the others'.`
-      : `This time it's about the same: ${percent(alone)} alone, ${percent(s)} averaged. Their data is very different now, and one round isn't enough.`;
+      ? `It's better than one drone. Alone they get ${percent(alone)} right on average, and the averaged model gets ${percent(s)}. They all started from the same model, so what each one learned can add up.`
+      : `This time it's about the same, ${percent(alone)} alone and ${percent(s)} averaged. Their data is very different now, so one round isn't enough.`;
   }
   page.querySelectorAll<HTMLButtonElement>('[data-guess]').forEach((button, _, all) => button.addEventListener('click', () => {
     all.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
@@ -231,7 +232,7 @@ export function start(page: HTMLElement, hang: (ring: Ring) => void) {
   for (const slider of [apart, local]) slider.addEventListener('input', () => { label(); restart(); });
   const text = page.querySelector<HTMLElement>('.text')!, board = page.querySelector<HTMLElement>('.board')!;
   /** On a phone the text goes under the board, and the 3D has to show through the board. So cut the text off at its edge. */
-  const trim = () => { text.style.clipPath = innerWidth < 800 ? `inset(${Math.max(0, board.getBoundingClientRect().bottom - text.getBoundingClientRect().top)}px -50px 0)` : ''; };
+  const trim = () => { text.style.clipPath = phone() && !flat() ? `inset(${Math.max(0, board.getBoundingClientRect().bottom - text.getBoundingClientRect().top)}px -50px 0)` : ''; };
   const moved = () => { if (page.isConnected) { trim(); wake(); } else { removeEventListener('scroll', moved); removeEventListener('resize', resized); } };
   const resized = () => { moved(); if (page.isConnected) plot(); };
   addEventListener('scroll', moved, { passive: true });

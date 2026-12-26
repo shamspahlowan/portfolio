@@ -1,6 +1,7 @@
 // The visitor's own line. It comes up from below and joins Shams's near today.
 // Drawn as a thin SVG over the 3D, so it costs next to nothing.
 import { lineY } from './geometry';
+import { phone, upright } from './screen';
 
 type P = [number, number];
 let grown = 0; // 0 not here yet, 1 the lines have met. Kept between pages, so they only arrive once
@@ -51,7 +52,7 @@ export function wireVisitor(line: (u: number) => { x: number; y: number } | unde
   const now = new Date(), clock = stage.querySelector('[data-now]');
   if (clock) clock.textContent = `${two(now.getHours())}:${two(now.getMinutes())}`;
 
-  let last = 0, wait = grown ? 0 : 1.6;
+  let last = 0, wait = grown ? 0 : 1.6, seen = false;
   function draw(stamp: number) {
     if (mine !== turn) return;
     const dt = last ? Math.min(0.05, (stamp - last) / 1000) : 0;
@@ -61,7 +62,7 @@ export function wireVisitor(line: (u: number) => { x: number; y: number } | unde
       if (shared.textContent !== text) shared.textContent = text;
     }
     const ready = root.classList.contains('no-3d') || (root.classList.contains('has-3d') && stage!.classList.contains('grown') && !root.classList.contains('asking') && !root.classList.contains('arriving'));
-    if (ready && (wait -= dt) <= 0) {
+    if (ready && (grown || seen) && (wait -= dt) <= 0) { // it only sets off once the place where they meet is on the screen
       const before = grown;
       grown = calm.matches ? 1 : Math.min(1, grown + dt / 4.4);
       if (!before && grown < 1) onCome();
@@ -70,23 +71,24 @@ export function wireVisitor(line: (u: number) => { x: number; y: number } | unde
     const box = stage!.getBoundingClientRect(), { width: w, height: h } = box, meetW = meet?.offsetWidth ?? 0, meetH = meet?.offsetHeight ?? 0; // every size is read before anything is written, so the page is laid out once
     const again = () => { if (calm.matches) setTimeout(() => draw(performance.now()), 400); else requestAnimationFrame(draw); };
     if (grown >= 1 && (box.bottom < 0 || box.top > innerHeight)) return again(); // scrolled away
-    const narrow = w < 800, u = narrow ? 0.72 : 0.8, real = line(u);
-    const c: P = real ? [real.x - box.left, real.y - box.top] : [((u + 1) / 2) * w, ((1 - lineY(u)) / 2) * h];
+    const down = upright() && !!meet, narrow = phone() && w < 800, u = down ? 0.74 : narrow ? 0.72 : 0.8, real = line(u), along = (u + 1) / 2, over = (1 - lineY(u)) / 2;
+    const c: P = real ? [real.x - box.left, real.y - box.top] : down ? [(1 - over) * w, along * h] : [along * w, over * h];
+    seen = box.top + c[1] > 0 && box.top + c[1] < innerHeight - 30;
     lean.x += (pointer.x - lean.x) * Math.min(1, dt * 2); lean.y += (pointer.y - lean.y) * Math.min(1, dt * 2);
     const [px, py] = calm.matches ? [0, 0] : [lean.x * 16, lean.y * 10];
-    const from: P = [w * (narrow ? 0.65 : 0.39), h + 2], points: P[] = [];
+    const from: P = down ? [w + 2, c[1] - 16] : [w * (narrow ? 0.65 : 0.39), h + 2], points: P[] = [];
     // Up from below, past the names, faster and faster until it hits
-    const a: P = [w * (narrow ? 0.65 : 0.62) + px, h * (narrow ? 0.82 : 0.95) + py], b: P = [w * (narrow ? 0.72 : 0.81), h * (narrow ? 0.68 : 0.77)];
+    const a: P = down ? [w * 0.8 + px, c[1] - 22 + py] : [w * (narrow ? 0.65 : 0.62) + px, h * (narrow ? 0.82 : 0.95) + py], b: P = down ? [c[0] + 40, c[1] - 40] : [w * (narrow ? 0.72 : 0.81), h * (narrow ? 0.68 : 0.77)];
     if (grown > 0) for (let i = 0; i <= 44; i++) points.push(bend(from, a, b, c, (i / 44) * grown ** 1.5));
     const drawn = points.length ? `M${points.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}` : '', head = points.at(-1) ?? from;
     for (const path of paths) path.setAttribute('d', drawn);
     if (!calm.matches) paths[1].style.strokeDashoffset = `${-(stamp * 0.012) % 14}`; // the dashes run towards the meeting point
     tip.setAttribute('cx', head[0].toFixed(1)); tip.setAttribute('cy', head[1].toFixed(1));
     spot.style.transform = `translate(${c[0].toFixed(1)}px, ${c[1].toFixed(1)}px)`;
-    const at: P = meet ? [Math.min(c[0] + 12, w - meetW - 4), c[1] - meetH - 26] : [c[0] + 4, c[1] - 58];
+    const at: P = down ? [c[0] + 12, c[1] - 2] : meet ? [Math.min(c[0] + 12, w - meetW - 4), c[1] - meetH - 26] : [c[0] + 4, c[1] - 58];
     if (meet) meet.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`;
     // "You" rides ahead of the tip, and lands exactly on the "You" of the link
-    const land = grown ** 5, ride = (i: 0 | 1, by: number, pad: number) => (head[i] + by) * (1 - land) + (at[i] + pad) * land;
+    const land = grown ** 5, ride = (i: 0 | 1, by: number, pad: number) => Math.min(head[i] + by, i || !down ? 1e4 : w - 42) * (1 - land) + (at[i] + pad) * land;
     you.style.transform = `translate(${ride(0, 13, 10).toFixed(1)}px, ${ride(1, -16, 8).toFixed(1)}px)`;
     stage!.classList.toggle('coming', grown > 0);
     stage!.classList.toggle('met', grown >= 1);

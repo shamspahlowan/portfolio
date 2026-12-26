@@ -4,6 +4,7 @@ import type { Rule } from './swarm';
 import { wireVisitor } from './visitor';
 import { frame, tell } from './perf';
 import { TOP, guess, levels, probe } from './quality';
+import { phone } from './screen';
 
 const IDS = ['aiub', 'app', 'work', 'mind', 'signal', 'silicon']; // the same order as BRANCHES in geometry.ts
 const root = document.documentElement;
@@ -17,7 +18,6 @@ const memory = {
 
 const returning = memory.get('visited') === 'yes';
 let scene: Awaited<ReturnType<typeof createScene>> | null = null;
-let booting = false;
 let failed = false;
 let settle = async () => {};
 let later = 0;
@@ -39,8 +39,10 @@ async function pickLevel() {
 }
 const keepLevel = (level: number) => memory.set('level', JSON.stringify({ level, small, at: Date.now() }));
 
+let job: Promise<void> | undefined;
+/** Get the 3D. Only the first call does anything. */
+const load = () => (job ??= boot());
 async function boot() {
-  booting = true;
   const canvas = document.querySelector<HTMLCanvasElement>('#world')!;
   try {
     // The word cards are drawn in this font. A slow font must not hold up the page.
@@ -109,8 +111,6 @@ function wireGate() {
     printArrival();
   });
   gate.querySelector('[data-recruiter]')!.addEventListener('click', (e) => { if (!(e as MouseEvent).metaKey && !(e as MouseEvent).ctrlKey && !(e as MouseEvent).shiftKey) { asked = true; memory.set('asked', 'yes'); } });
-  let job: Promise<unknown> | undefined;
-  const load = () => (job ??= scene || booting ? Promise.resolve() : boot());
   import('./gate').then(({ openGate }) => openGate(gate, matchMedia('(prefers-reduced-motion: reduce)').matches, document.querySelector('[data-stage]')!, load, () => {
     // One shot: the 3D line comes up under the drawn one, its branches grow, and the words come last.
     crossed = true;
@@ -126,12 +126,14 @@ function wireGate() {
 
 /** The panel for one section. Its wire follows the branch, which never quite holds still. */
 let hud: HTMLDialogElement | null = null;
-function openHud(id: string, from: HTMLElement, onClose: () => void) {
+let quiet = false; // they closed it by hand, so hovering waits until the mouse has left the branches
+function openHud(id: string, from: HTMLElement, onClose: () => void, hovered = false) {
   const panel = document.querySelector<HTMLDialogElement>(`[data-hud="${id}"]`)!;
   const wire = panel.querySelector<HTMLElement>('.wire')!;
   hud = panel;
-  panel.showModal();
-  const wide = innerWidth >= 800, tip = from.getBoundingClientRect(), size = panel.getBoundingClientRect();
+  if (hovered) panel.open = true; // not show(), which would take the keyboard focus from wherever it is
+  else panel.showModal();
+  const wide = !phone(), tip = from.getBoundingClientRect(), size = panel.getBoundingClientRect();
   if (wide) {
     const right = tip.right + 60;
     const left = right + size.width + 24 < innerWidth ? right : Math.max(24, tip.left - innerWidth * 0.15 - size.width);
@@ -148,8 +150,9 @@ function openHud(id: string, from: HTMLElement, onClose: () => void) {
     requestAnimationFrame(follow);
   };
   if (wide) follow();
-  panel.addEventListener('close', () => { if (hud === panel) hud = null; onClose(); }, { once: true });
+  panel.addEventListener('close', () => { if (hud && hud !== panel) return; hud = null; onClose(); }, { once: true }); // another one may already have taken its place
 }
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && hud && !hud.matches(':modal')) { quiet = true; hud.close(); } });
 
 function showStats() {
   const box = Object.assign(document.createElement('output'), { className: 'stats' });
@@ -173,6 +176,8 @@ function wireContact() {
 function wireBar() {
   document.querySelectorAll<HTMLElement>('[data-place]').forEach((dot) => dot.classList.toggle('seen', memory.get(dot.dataset.place!) === 'yes'));
   document.querySelector('[data-dhaka]')!.textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit' });
+  const born = document.querySelector<HTMLElement>('[data-born]');
+  if (born) born.textContent = `Day ${Math.floor((Date.now() - Date.parse(born.dataset.born!)) / 864e5).toLocaleString('en')}`;
 }
 setInterval(wireBar, 10000);
 
@@ -184,7 +189,7 @@ function printArrival() {
   const late = now.getHours() < 5;
   row.querySelector('[data-when]')!.textContent = `${two(now.getDate())}.${two(now.getMonth() + 1)}.${now.getFullYear()}`;
   row.querySelector('[data-what]')!.textContent = returning
-    ? "You're back. The timeline held."
+    ? "You're back, and my timeline is still here."
     : late ? 'You arrived. Up late? Same.' : `You arrived, at ${two(now.getHours())}:${two(now.getMinutes())}`;
   const show = () => { row.classList.add('here'); scene?.spark(); };
   if (arrived) row.classList.add('here');
@@ -214,6 +219,31 @@ function wireHome() {
     readout.textContent = i < 0 ? idle : labels[i].dataset.question!;
   };
 
+  // With a mouse the panel opens on hover. It waits a moment, so crossing the line doesn't open everything on the way.
+  let aimed = -1, due = 0, start = { x: 0, y: 0 }; // start: where the mouse was when it reached the branch
+  const peek = (i: number) => {
+    clearTimeout(due);
+    if (hud) { hud.close(); hud = null; }
+    preview(i);
+    if (i >= 0) openHud(IDS[i], labels[i], () => preview(-1), true);
+  };
+  const aim = (i: number, e?: PointerEvent) => {
+    if (quiet) { quiet = i >= 0; aimed = -1; return; }
+    if (i === aimed || phone() || hud?.matches(':modal') || root.classList.contains('arriving')) return;
+    aimed = i;
+    if (e && i >= 0) start = { x: e.clientX, y: e.clientY };
+    clearTimeout(due);
+    if (i === (hud ? IDS.indexOf(hud.dataset.hud!) : -1)) return;
+    due = window.setTimeout(() => { if (stage.isConnected) peek(i); }, i < 0 ? 300 : hud ? 220 : 130); // time to reach the panel
+  };
+  // Only the space between the branch and its panel gets that time. Anywhere further off closes it at once.
+  document.body.addEventListener('pointermove', (e) => { // a new page brings a new <body>, so this never piles up
+    if (!hud || aimed >= 0 || e.pointerType === 'touch' || hud.matches(':modal')) return;
+    const p = hud.getBoundingClientRect(), t = labels[IDS.indexOf(hud.dataset.hud!)].getBoundingClientRect(), room = 24;
+    if (e.clientX < Math.min(p.left, t.left, start.x) - room || e.clientX > Math.max(p.right, t.right, start.x) + room
+      || e.clientY < Math.min(p.top, t.top, start.y) - room || e.clientY > Math.max(p.bottom, t.bottom, start.y) + room) peek(-1);
+  });
+
   announce = (text, ms) => {
     idle = text;
     if (current < 0) readout.textContent = text;
@@ -226,16 +256,19 @@ function wireHome() {
     label.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return; // a new tab still opens the world itself
       e.preventDefault();
+      if (hud?.dataset.hud === IDS[i]) { hud.querySelector<HTMLElement>('.go a')!.click(); return; } // already open from hovering, so a click goes in
+      if (aimed === i) { peek(i); return; } // clicked before the hover had opened it
+      if (hud) { hud.close(); hud = null; }
       preview(i);
       openHud(IDS[i], label, () => preview(-1));
     });
   });
-  const born = document.querySelector<HTMLElement>('[data-born]')!;
-  born.textContent = `Day ${Math.floor((Date.now() - Date.parse(born.dataset.born!)) / 864e5).toLocaleString('en')}`;
 
   // Outside the panel: another section switches to it, the same one again goes in, anywhere else closes.
   document.querySelectorAll<HTMLDialogElement>('[data-hud]').forEach((panel) => {
-    panel.querySelector('[data-shut]')!.addEventListener('click', () => panel.close());
+    panel.querySelector('[data-shut]')!.addEventListener('click', () => { quiet = !panel.matches(':modal'); panel.close(); });
+    panel.addEventListener('pointerenter', () => aim(IDS.indexOf(panel.dataset.hud!)));
+    panel.addEventListener('pointerleave', () => aim(-1));
     panel.addEventListener('click', (e) => {
       if (e.target !== panel) return;
       const p = panel.getBoundingClientRect();
@@ -251,9 +284,11 @@ function wireHome() {
   stage.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
     const over = labels.findIndex((label) => label.contains(e.target as Node));
-    preview(over >= 0 ? over : scene?.branchAt(e.clientX, e.clientY) ?? -1);
+    const i = over >= 0 ? over : scene?.branchAt(e.clientX, e.clientY) ?? -1;
+    preview(i);
+    aim(i, e);
   });
-  stage.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') preview(-1); });
+  stage.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { preview(-1); aim(-1); } });
   stage.addEventListener('click', (e) => {
     if ((e.target as Element).closest('.branch, .meet')) return;
     const i = scene?.branchAt(e.clientX, e.clientY) ?? -1;
@@ -358,7 +393,7 @@ function wireApp() {
   let at = 0;
   const show = (open: boolean) => {
     word.textContent = words[at][0];
-    meaning.textContent = open ? words[at][1] : 'Think, then flip.';
+    meaning.textContent = open ? words[at][1] : 'Think first, then flip it.';
     flip.hidden = open;
     missed.hidden = knew.hidden = !open;
   };
@@ -383,7 +418,7 @@ function wireApp() {
 let scenes: HTMLElement[] = [];
 function followScroll() {
   if (!scenes.length || !scenes[0].isConnected) return;
-  const middle = scenes.map((el) => { const box = el.getBoundingClientRect(); return box.top + (Math.min(box.height, innerHeight * (innerWidth < 800 ? 1 : 2)) - innerHeight) / 2; }); // long scenes on a phone count from their first screen
+  const middle = scenes.map((el) => { const box = el.getBoundingClientRect(); return box.top + (Math.min(box.height, innerHeight * (phone() ? 1 : 2)) - innerHeight) / 2; }); // long scenes on a phone count from their first screen
   let at = 0;
   for (let i = 1; i < middle.length; i++) {
     const t = Math.min(1, Math.max(0, (-middle[i - 1] / (middle[i] - middle[i - 1]) - 0.3) / 0.4)); // rests at each scene, moves between them
@@ -413,7 +448,7 @@ function wireSignal() {
     mend.addEventListener('click', () => count(scene!.harm(false)));
     count(0);
     scene!.onVerdict((says) => {
-      verdict.textContent = says === 'chair' ? 'The swarm learns: chair. Right.' : `The swarm learns: ${says}. Wrong, it's a chair.`;
+      verdict.textContent = says === 'chair' ? "The swarm says chair, and it's right." : `The swarm says ${says}, but it's a chair.`;
       verdict.classList.toggle('wrong', says !== 'chair');
     });
   }
@@ -422,7 +457,7 @@ function wireSignal() {
   if (!slider || !seen) return;
   slider.value = '0'; // some browsers restore the old place
   slider.addEventListener('input', () => scene!.fly(+slider.value));
-  scene!.onScan((share) => { seen.textContent = share ? `${share}% of the chair seen so far.` : 'Waiting for the first light.'; });
+  scene!.onScan((share) => { seen.textContent = share ? `${share}% of the chair seen so far.` : 'Waiting for the first flash.'; });
   followScroll();
 }
 
@@ -483,7 +518,23 @@ function wireLesson() {
   if (page) import('./lesson').then(({ start }) => start(page, (at) => { ring = at; scene?.above(at); }));
 }
 
+/** The way from the facts into the timeline: the paper burns, and the line behind it becomes the real one. */
+let burnt: Promise<void> | null = null;
+function wireTear() {
+  burnt = null;
+  const rift = document.querySelector<HTMLElement>('[data-rift]');
+  if (rift) import('./rift').then(({ wireRift }) => wireRift(rift, matchMedia('(prefers-reduced-motion: reduce)').matches, load, (x, reach) => {
+    if (!scene) return false;
+    scene.rest(false);
+    scene.enter(x, reach);
+    return true;
+  }, (done) => { burnt = done; }));
+  // They already said what they want, so the timeline must not ask again
+  rift?.querySelector('a')!.addEventListener('click', () => { asked = true; memory.set('asked', 'yes'); });
+}
+
 document.addEventListener('astro:before-preparation', (event) => {
+  if (burnt) { const load = event.loader, wait = burnt; event.loader = async () => { await Promise.all([load(), wait]); }; }
   document.querySelectorAll('dialog').forEach((d) => d.close());
   const next = worldOf(event.to.pathname);
   if (next === worldOf(event.from.pathname)) return;
@@ -522,32 +573,42 @@ function showCounts() {
   count.classList.add('on');
 }
 function thank(rate: HTMLElement) {
-  rate.querySelector('h2')!.textContent = 'You gave this page 10/10.';
+  rate.querySelector('h2')!.textContent = 'You gave my site 10/10.';
   rate.querySelector<HTMLElement>('.act')!.hidden = true;
   rate.querySelector('[role=status]')!.textContent = `Great taste. ${people(counts!.ten)} gave it a 10 so far.`;
 }
+let offered = false; // it opens by itself once a visit
 function wireCounts() {
-  const rate = document.querySelector<HTMLElement>('[data-rate]');
-  if (!rate) return;
+  const rate = document.querySelector<HTMLElement>('[data-rate]'), dot = document.querySelector<HTMLElement>('[data-dot]');
+  if (!rate || !dot) return;
   const yes = rate.querySelector<HTMLButtonElement>('[data-ten]')!, says = rate.querySelector('[role=status]')!;
   yes.addEventListener('click', async () => {
     yes.disabled = true;
-    if (await line('ten')) { thank(rate); setTimeout(() => { if (rate.matches(':popover-open')) rate.hidePopover(); }, 6000); }
+    if (await line('ten')) { thank(rate); dot.hidden = true; setTimeout(() => { if (rate.matches(':popover-open')) rate.hidePopover(); }, 6000); }
     else { yes.disabled = false; says.textContent = "That didn't save. Try once more?"; }
   });
   rate.querySelector('[data-nothing]')!.addEventListener('click', () => { says.textContent = 'That button does nothing. The other one works great.'; });
-  rate.querySelector('[data-shut]')!.addEventListener('click', () => rate.hidePopover());
+  rate.addEventListener('beforetoggle', () => { if (!dot.hidden) rate.style.setProperty('--from', `${innerHeight - scrollY - dot.getBoundingClientRect().bottom}px`); }); // on phones it grows where the circle is
+  rate.addEventListener('toggle', (e) => { if ((e as ToggleEvent).newState === 'closed') memory.set('rate', 'closed'); }); // after that it only opens when they press the circle
   showCounts();
-  line();
-  if (memory.get('ten') || memory.get('rate')) return;
-  // It comes up once, after 25 seconds on the site, and never on top of the question or an open panel.
+  // A small circle in the corner. It opens into the question by itself, but never on top of the gate or an open panel.
   const ask = () => {
-    if (!rate.isConnected || memory.get('rate')) return;
-    if (!counts || document.hidden || root.classList.contains('asking') || document.querySelector('dialog[open]')) { setTimeout(ask, 3000); return; }
-    memory.set('rate', 'asked');
+    if (!rate.isConnected || offered || memory.get('rate') === 'closed' || rate.matches(':popover-open')) return;
+    if (document.hidden || document.querySelector('dialog[open]')) { setTimeout(ask, 1000); return; }
+    if (phone()) { // on a phone it waits until they can see the circle
+      const at = dot.getBoundingClientRect();
+      if (at.top < 0 || at.bottom > innerHeight) { setTimeout(ask, 1000); return; }
+    }
+    offered = true;
     rate.showPopover();
   };
-  setTimeout(ask, Math.max(4000, 25000 - performance.now()));
+  const show = () => {
+    if (!rate.isConnected || memory.get('ten')) return;
+    if (root.classList.contains('asking') || root.classList.contains('arriving')) { setTimeout(show, 500); return; }
+    dot.hidden = false;
+    setTimeout(ask, 3500);
+  };
+  line().then(() => { if (counts) show(); });
 }
 
 document.addEventListener('astro:page-load', () => {
@@ -561,8 +622,9 @@ document.addEventListener('astro:page-load', () => {
   wireGate();
   wireLesson();
   wireThrough();
+  wireTear();
   if (scene) { scene.attach(world, false); scene.above(ring); }
-  else if (!booting && !plain && !root.classList.contains('asking')) boot(); // the facts page and the question never download the 3D
+  else if (!plain && !root.classList.contains('asking')) load(); // the facts page and the question don't download the 3D by themselves
   scene?.rest(plain);
   begin();
   if (scene) { wireMind(); wireApp(); wireSignal(); wireCampus(); }

@@ -1,10 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Onward from '../../components/Onward.astro';
 import { CLASSES } from '../../scripts/swarm';
 
 const rules = [
   { id: 'everyone', name: 'Everyone', does: 'Average all nine answers.' },
-  { id: 'surest', name: 'The surest', does: 'Listen to whoever sounds most certain.' },
+  { id: 'surest', name: 'The surest', does: 'Listen to whoever sounds most sure.' },
   { id: 'majority', name: 'The majority', does: 'One drone, one vote.' },
 ];
 const reading = [
@@ -20,24 +21,24 @@ const reading = [
 <Base
   world="signal"
   title="Signal · Shams Pahlowan Soad"
-  description="How a swarm of drones can learn together without sharing its data, and whose knowledge it should trust. My research, in six scenes."
+  description="My research in six scenes. How can a swarm of drones learn together without sharing its data, and whose knowledge should it trust?"
 >
   <article class="world">
     <section class="scene on" id="swarm" data-scene>
       <div>
         <p class="status">Signal / researching</p>
         <h1>What happens when small devices learn together?</h1>
-        <p>Take a swarm of nine drones. Each one sees only its own part of the world. They could teach each other without handing over anything they saw.</p>
-        <p>I'm researching how they do that, and whose knowledge they should trust.</p>
+        <p>Take a swarm of nine drones. Each one only sees its own part of the world, but they could teach each other without sharing what they saw.</p>
+        <p>I'm researching how they can do that, and whose knowledge they should trust.</p>
         <div class="start">
           <a class="big" href="#lidar">Scroll to fly in <span aria-hidden="true">↓</span></a>
           <a class="big quiet" href="/signal/fedavg/">Start lesson 1: FedAvg</a>
         </div>
-        <p class="soft">These scenes are drawn to explain the idea, not to report results.</p>
+        <p class="soft">I made these scenes to explain the idea. They aren't results from my research.</p>
         <details class="maths">
           <summary>The maths</summary>
           <p class="eq">G = (V, E)</p>
-          <p>The swarm is a graph. Each drone is a node in V, and each radio link is an edge in E. A drone only hears its neighbours.</p>
+          <p>You can draw the swarm as a graph, where each drone is a node in V and each radio link is an edge in E. A drone only hears the ones it has a link to.</p>
         </details>
       </div>
     </section>
@@ -45,30 +46,30 @@ const reading = [
       <div>
         <p class="status">LiDAR and point clouds</p>
         <h2>A drone sees the world as points.</h2>
-        <p>It sends out light and times how long each flash takes to come back. Every return is one point. Where the light can't reach, there is nothing.</p>
-        <p>This is my WheelAssist chair. Fly the drone around it to fill in the gaps.</p>
+        <p>It sends out light and times how long each flash takes to come back, and every flash that returns becomes one point. Where the light can't reach, the drone sees nothing.</p>
+        <p>This is my WheelAssist chair. Fly the drone around it and fill in the gaps.</p>
         <label class="fly">Fly the drone<input type="range" min="0" max="360" step="1" value="0" data-fly /></label>
-        <p data-seen>Waiting for the first light.</p>
+        <p data-seen>Waiting for the first flash.</p>
         <details class="maths">
           <summary>The maths</summary>
           <p class="eq">p = o + (c · t / 2) · r</p>
-          <p>Light leaves the drone at o in direction r and returns after time t. Half of that trip, at the speed of light c, is the distance to the point.</p>
+          <p>Light leaves the drone at o in direction r and comes back after time t. It travels at c, the speed of light, and it went there and back, so half of c · t is the distance to the point.</p>
           <p class="eq">f(x₁ … xₙ) = γ( max h(xᵢ) )</p>
-          <p>A cloud has no order, so the network mustn't care about order either. <a href="https://arxiv.org/abs/1612.00593">PointNet</a> runs the same small network h on every point and keeps the largest value of each feature. Shuffle the points and the answer stays the same.</p>
+          <p>The points come in no special order, so the network can't depend on one. <a href="https://arxiv.org/abs/1612.00593">PointNet</a> runs the same small network h on every point and keeps the largest value of each feature, so you can shuffle the points and still get the same answer.</p>
         </details>
       </div>
     </section>
     <section class="scene" id="models" data-scene>
       <div>
         <p class="status">Federated learning</p>
-        <h2>Send the model, keep the scans.</h2>
+        <h2>They can share their models.</h2>
         <div class="act"><button type="button" data-send>Send a round</button></div>
-        <p>Every drone trains its own copy of one model on its own scans. The scans stay on the drone. The copies travel to a meeting point, get averaged into one, and fly back.</p>
-        <p>It works, but whole models are heavy, and every drone has to run the same one.</p>
+        <p>Every drone trains its own copy of the same model on its own scans. The scans stay on the drone and only the copies travel. They meet at one point, get averaged into one model, and that model flies back to everyone.</p>
+        <p>It works, but a whole model is heavy to send, and every drone has to run the same one.</p>
         <details class="maths">
           <summary>The maths</summary>
           <p class="eq">w ← Σₖ (nₖ / n) · wₖ</p>
-          <p>This is <a href="https://arxiv.org/abs/1602.05629">FedAvg</a>. wₖ is drone k's copy after training, and w is the shared model. Drone k holds nₖ of all n scans, so a drone with more scans counts for more.</p>
+          <p>This is <a href="https://arxiv.org/abs/1602.05629">FedAvg</a>. wₖ is drone k's copy after training, and w is the shared model. Drone k holds nₖ of all n scans, so a drone with more scans counts more.</p>
         </details>
         <p class="soft" style="margin-top:18px"><a href="/signal/fedavg/">Play a real round, step by step</a></p>
       </div>
@@ -76,13 +77,13 @@ const reading = [
     <section class="scene" id="answers" data-scene>
       <div>
         <p class="status">Federated distillation</p>
-        <h2>Or share only the answers.</h2>
+        <h2>Or they can share only their answers.</h2>
         <div class="act pick" role="group" aria-label="What the drones share">
           <button type="button" data-talk="answers" aria-pressed="true">Send answers</button>
           <button type="button" data-talk="models" aria-pressed="false">Send models</button>
         </div>
-        <p>Now the models stay home. The drones all look at the same unlabelled scans and send only what they think each one is, and how sure they are. The average becomes the teacher, and every drone learns from it.</p>
-        <p>Answers are small, and any model can give them. So the drones can run different models, big or small.</p>
+        <p>This time the models stay on the drones. They all look at the same unlabelled scans, and each one only sends what it thinks a scan is and how sure it is. The average of those answers becomes the teacher, and every drone learns from it.</p>
+        <p>Answers are small and any model can give them, so the drones can run different models, big or small.</p>
         <details class="maths">
           <summary>The maths</summary>
           <p class="eq">q(x) = (1/K) Σₖ softmax(zₖ(x)/T)</p>
@@ -100,18 +101,18 @@ const reading = [
           <button type="button" data-harm>Break a drone</button>
           <button type="button" class="quiet" data-mend>Repair all</button>
         </div>
-        <p class="tell"><span data-health>All 9 drones healthy.</span> <strong data-verdict aria-live="polite">The swarm learns: chair. Right.</strong></p>
+        <p class="tell"><span data-health>All 9 drones healthy.</span> <strong data-verdict aria-live="polite">The swarm says chair, and it's right.</strong></p>
         <p class="ask" id="rule">Who should the swarm listen to?</p>
         <ul class="parts" aria-labelledby="rule">
           {rules.map((r, i) => <li><button type="button" data-rule={r.id} aria-pressed={i === 0 ? 'true' : 'false'}><strong>{r.name}</strong><span>{r.does}</span></button></li>)}
         </ul>
-        <p>All nine are looking at the chair. A broken one sees it wrong, but it keeps teaching, and it sounds sure. Break enough of them and every rule here fails.</p>
+        <p>All nine are looking at the chair. A broken drone sees it wrong but still sounds sure, and it keeps teaching the others. If you break enough of them, every rule here fails.</p>
         <details class="maths">
           <summary>The maths</summary>
           <p class="eq">H(p) = −Σ p · log p</p>
-          <p>Entropy measures how unsure an answer is. A low value means sure. It doesn't mean right.</p>
+          <p>Entropy tells you how unsure an answer is. A low value means the drone is sure, but it can still be wrong.</p>
           <p class="eq">P( right | confidence = c ) = c</p>
-          <p>A model is <a href="https://arxiv.org/abs/1706.04599">calibrated</a> if it's right 80% of the times it says 80%. When the data shifts away from what it trained on, <a href="https://arxiv.org/abs/1906.02530">calibration gets worse</a>.</p>
+          <p>A model is <a href="https://arxiv.org/abs/1706.04599">calibrated</a> if it's right 80% of the time when it says 80%. When the data moves away from what it trained on, <a href="https://arxiv.org/abs/1906.02530">calibration gets worse</a>.</p>
         </details>
       </div>
     </section>
@@ -119,13 +120,14 @@ const reading = [
       <div>
         <p class="status">The open question</p>
         <h2>How does a machine know whose knowledge to trust?</h2>
-        <p>That's what I'm working on.</p>
+        <p>That's the question I'm working on now.</p>
         <p class="ask">Learn the methods</p>
         <p><a href="/signal/fedavg/">Lesson 1: FedAvg</a> <span class="soft">play a real round, then break it</span></p>
         <p class="ask">What I'm reading</p>
         <ul class="reading">
           {reading.map(([name, about, href]) => <li><a href={href}>{name}</a> <span>{about}</span></li>)}
         </ul>
+        <Onward />
       </div>
     </section>
   </article>

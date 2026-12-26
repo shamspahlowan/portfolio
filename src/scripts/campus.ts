@@ -472,7 +472,7 @@ export const PLACES = [
   visit('Globe', 'The C Building: seven floors, with the library inside.', place(...C, 13), [-0.7, -0.72], -0.2, 0.4, 38),
   visit('D Building', 'Ten floors over an open ground floor, with a pool on the roof.', place(82, -32, 16), [-0.93, -0.36], -0.12, 0.6, 50),
   visit('AIUB hall', "A glass hall with the university's name on its roof.", place(...onHall(4, 0), 6), [0.93, -0.36], -0.1, 0.26, 15),
-  visit('Annexes', 'Low brick halls, close around the garden.', place(-52, 4, 4), [0.75, -0.66], 0.1, 0.46, 13),
+  visit('Annexes', 'Low brick halls around the garden.', place(-52, 4, 4), [0.75, -0.66], 0.1, 0.46, 13),
   visit('Amphitheatre', 'Half a circle of seats under a tent, beside the D Building.', place(...ring(0.5, 5), 3), [-0.85, 0.52], 0.3, 0.25, 14),
   visit('Stadium', 'The covered stand beside the football pitch.', place(...onStand(0, 5), 4.5), [0.3, 0.95], -0.14, 0.21, 11),
 ];

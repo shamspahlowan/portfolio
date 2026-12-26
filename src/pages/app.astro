@@ -3,33 +3,33 @@ import Base from '../layouts/Base.astro';
 import { GAPS, WORDS } from '../scripts/lexis';
 
 const screens = [
-  { name: 'Plan', does: 'New words each night, up to your test.' },
-  { name: 'Learn', does: 'Six at a time, then a quick check.' },
+  { name: 'Plan', does: 'New words every night until your test.' },
+  { name: 'Learn', does: 'Six words at a time, then a quick check.' },
   { name: 'Practice', does: 'Verbal questions, timed like the real test.' },
-  { name: 'Listen', does: 'Review by ear, with the phone locked.' },
+  { name: 'Listen', does: 'Review by listening, even with the phone locked.' },
 ];
 ---
 <Base
   world="app"
   title="App · Shams Pahlowan Soad"
-  description="Lexis, an app that plans your GRE words around your test date and brings each one back before you forget it."
+  description="I'm building Lexis, an app that plans your GRE words around your test date and brings each one back before you forget it."
 >
   <article class="world">
     <div class="intro">
       <p class="status">App / building</p>
       <h1>How do I build something people use?</h1>
-      <p>Right now, with Lexis. It plans your GRE words around your test date, and brings each one back just before you'd forget it. I'm building all of it. It isn't in the stores yet.</p>
+      <p>Right now I'm building Lexis, because learning GRE words shouldn't feel like punishment. It plans the words around your test date and brings each one back just before you'd forget it. I'm building all of it myself, and it isn't in the stores yet.</p>
     </div>
     <div class="flash" data-words={JSON.stringify(WORDS)} data-gaps={JSON.stringify(GAPS)}>
       <p class="tag-line">Do you know this word?</p>
       <p data-word>{WORDS[0][0]}</p>
-      <p data-meaning aria-live="polite">Think, then flip.</p>
+      <p data-meaning aria-live="polite">Think first, then flip it.</p>
       <div class="act">
         <button type="button" data-flip>Show the meaning</button>
         <button type="button" data-knew hidden>Knew it</button>
         <button type="button" data-missed hidden>Missed it</button>
       </div>
-      <p data-result aria-live="polite">Further out means longer until it comes back.</p>
+      <p data-result aria-live="polite">The further out a word goes, the longer it takes to come back.</p>
     </div>
     <ul class="parts" aria-label="Screens of the app">
       {screens.map((s, i) => <li><button type="button" data-screen aria-pressed={i === 0 ? 'true' : 'false'}><strong>{s.name}</strong><span>{s.does}</span></button></li>)}

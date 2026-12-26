@@ -24,7 +24,7 @@ const about = [
 const ask = (id: string) => branches.find((b) => b.id === id)!.question;
 const huds = [
   {
-    id: 'aiub', tag: 'AIUB / graduated', title: ask('aiub'), text: 'Computer science at American International University-Bangladesh, in Dhaka.',
+    id: 'aiub', tag: 'AIUB / graduated', title: ask('aiub'), text: 'I studied computer science here, at American International University-Bangladesh in Dhaka.',
     rows: [['Degree', 'B.Sc. in Computer Science'], ['Years', '2022 to 2026'], ['CGPA', "3.98 out of 4.00, Dean's List"], ['Built', 'WheelAssist, with my team']],
     links: [['/aiub/', 'Enter campus']],
   },
@@ -34,22 +34,22 @@ const huds = [
     links: [['/facts/', 'See my experience']],
   },
   {
-    id: 'app', tag: 'App / building', title: ask('app'), text: 'Right now, with Lexis. It plans your GRE words around your test date.',
+    id: 'app', tag: 'App / building', title: ask('app'), text: "Right now I'm building Lexis, because learning GRE words shouldn't feel like punishment.",
     rows: [['Building', 'Lexis, in progress'], ['Before', 'Resonance, Digit Recognizer'], ['Tools', 'Flutter, Riverpod, Supabase, Firebase']],
     links: [['/app/', 'Enter App']],
   },
   {
-    id: 'mind', tag: 'Mind / built', title: ask('mind'), text: 'A little. In WheelAssist it sees what is ahead and stops the wheelchair.',
+    id: 'mind', tag: 'Mind / built', title: ask('mind'), text: 'A little. In WheelAssist the phone watches the road and stops the wheelchair when something is in the way.',
     rows: [['Drive by', 'Touch, voice, tilt or AI detection'], ['Phone', 'YOLO, on the device'], ['Hardware', 'ESP32 over Bluetooth'], ['Made as', 'Academic team project']],
     links: [['/mind/', 'Enter Mind']],
   },
   {
-    id: 'signal', tag: 'Signal / researching', title: ask('signal'), text: 'My research. Devices teach each other without handing over their data.',
+    id: 'signal', tag: 'Signal / researching', title: ask('signal'), text: "I'm researching how small devices, like a swarm of drones, can teach each other without sharing their data.",
     rows: [['Field', 'Federated learning and distillation'], ['Sensing', 'LiDAR and point clouds'], ['Question', 'Whose knowledge to trust'], ['Setting', 'Swarms of drones'], ['Since', 'October 2026']],
     links: [['/signal/', 'Enter Signal'], ['/signal/fedavg/', 'Lesson 1: FedAvg']],
   },
   {
-    id: 'silicon', tag: 'Silicon / learning', title: ask('silicon'), text: "I've started learning what sits underneath the software.",
+    id: 'silicon', tag: 'Silicon / learning', title: ask('silicon'), text: "I've started learning circuits, because I want to know what all of this really runs on.",
     rows: [['Now', 'Circuits and diodes'], ['Next', 'MOSFETs and analog'], ['Then', 'CMOS logic, Verilog, physical design']],
     links: [['/silicon/', 'Enter Silicon']],
   },
@@ -61,11 +61,11 @@ const events = [
   { date: '2022', what: 'Started computer science at AIUB', branch: 'AIUB', href: '/aiub/' },
   { date: '17.01.2026', what: 'First commit of Resonance, a life calendar wallpaper', branch: 'App' },
   { date: '01.04.2026', what: 'Joined Be Data Solutions as a Flutter developer', branch: 'Work', href: '/facts/' },
-  { date: '14.05.2026', what: 'Started WheelAssist, a wheelchair driven by voice, touch, tilt and AI', branch: 'Mind', href: '/mind/' },
-  { date: '2026', what: 'Finished computer science at AIUB', branch: 'AIUB', href: '/aiub/' },
-  { date: '23.10.2026', what: 'Began researching federated distillation', branch: 'Signal', href: '/signal/' },
+  { date: '14.05.2026', what: 'Started WheelAssist, a wheelchair you drive with your voice, a touch or a tilt', branch: 'Mind', href: '/mind/' },
+  { date: '2026', what: 'Graduated from AIUB', branch: 'AIUB', href: '/aiub/' },
+  { date: '23.10.2026', what: 'Started researching federated distillation', branch: 'Signal', href: '/signal/' },
   { date: '20.11.2026', what: 'Started Lexis, an app that plans your GRE words', branch: 'App', href: '/app/' },
-  { date: '20.12.2026', what: 'Began studying circuits and chip design', branch: 'Silicon', href: '/silicon/' },
+  { date: '20.12.2026', what: 'Started learning circuits and chip design', branch: 'Silicon', href: '/silicon/' },
 ];
 
 // The same curves as the 3D scene, drawn as SVG for browsers without WebGL or scripts.
@@ -83,7 +83,7 @@ const person = {
 <Base
   world="home"
   title="Shams Pahlowan Soad, software engineer"
-  description="Software engineer in Dhaka building mobile apps that run AI on the device and talk to real hardware."
+  description="I'm a software engineer in Dhaka. I build mobile apps that run AI on the phone and talk to real hardware."
 >
   <script type="application/ld+json" is:inline set:html={JSON.stringify(person)} />
   <div class="hero">
@@ -91,7 +91,7 @@ const person = {
       <h1>Shams Pahlowan Soad</h1>
       <p>In this life, I build apps that run AI on your phone.<br /><span>In another, I design the chips they run on.</span></p>
     </div>
-    <section class="card corners" aria-label="About Shams">
+    <section class="card corners" aria-label="About me">
       <div class="sheet">
         <p class="strip"><span>Life line created 09.10.2003</span><span data-born="2003-10-09T00:00:00+06:00"></span></p>
         <div class="face">
@@ -108,7 +108,7 @@ const person = {
     </section>
   </div>
 
-  <section class="stage" data-stage aria-label="Six branches of one life">
+  <section class="stage" data-stage aria-label="Six branches of my life">
     <svg class="still" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
       {BRANCHES.map((b) => <path d={svg((s) => branchPoint(b, s), 0, 1)} />)}
       <path class="line" d={svg((u) => [u, lineY(u)], -1, 1)} />
@@ -132,7 +132,7 @@ const person = {
     <a class="meet" href="/contact/" data-meet><strong>You, <span data-now>now</span></strong><small>Contact me</small></a>
   </section>
   <div class="tally">
-    <p class="readout" data-readout>Six questions split this line. Pick a branch.</p>
+    <p class="readout" data-readout>My life has six branches so far. Pick one.</p>
     <p class="count" data-count><strong></strong><span></span></p>
   </div>
 
@@ -156,7 +156,7 @@ const person = {
       <h2 id="gate-title">Are you a recruiter?</h2>
       <p class="why">A new visitor just branched into my timeline.</p>
       <div class="answers">
-        <a href="/facts/" data-recruiter><strong>Yes</strong><span>Show me the plain facts</span></a>
+        <a href="/facts/" data-recruiter><strong>Yes</strong><span>Just show me the facts</span></a>
         <button type="button" data-visitor><strong>No</strong><span>Open the timeline</span></button>
       </div>
     </div>
@@ -178,9 +178,10 @@ const person = {
     </table>
   </section>
 
-  <aside class="rate corners" popover="manual" data-rate aria-labelledby="rate-title">
-    <button class="shut" type="button" data-shut aria-label="Close">×</button>
-    <h2 id="rate-title">Rate this page 10/10?</h2>
+  <button class="dot" type="button" popovertarget="rate" data-dot hidden aria-label="Rate my site">10/10</button>
+  <aside class="rate corners" id="rate" popover="manual" data-rate aria-labelledby="rate-title">
+    <button class="shut" type="button" popovertarget="rate" popovertargetaction="hide" aria-label="Close">×</button>
+    <h2 id="rate-title">Rate my site 10/10?</h2>
     <p class="act"><button type="button" data-ten>Yes</button><button type="button" class="quiet" data-nothing>No</button></p>
     <p role="status"></p>
   </aside>

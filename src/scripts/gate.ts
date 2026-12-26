@@ -2,6 +2,7 @@
 // Drawn in 2D, so nothing of the 3D has to load before the visitor answers.
 import { navigate } from 'astro:transitions/client';
 import { lineY } from './geometry';
+import { upright } from './screen';
 
 type P = [number, number];
 const TAU = Math.PI * 2;
@@ -100,8 +101,10 @@ export function openGate(gate: HTMLDialogElement, calm: boolean, stage: HTMLElem
     pen.globalCompositeOperation = 'lighter';
     // The road ahead: a guess at first, then exactly the 3D line, so one can turn into the other
     const near3d = met ? smooth((stamp - met) / 350) : 0;
+    const down = upright(); // on a phone the line runs down the screen
     const path = Array.from({ length: 49 }, (_, i): P => {
-      const u = i / 24 - 1, x = ((u + 1) / 2) * w, y = road.top + ((1 - lineY(u)) / 2) * road.height;
+      const u = i / 24 - 1, along = (u + 1) / 2, over = (1 - lineY(u)) / 2;
+      const x = down ? (1 - over) * w : along * w, y = road.top + (down ? along : over) * road.height;
       if (!line || !near3d) return [x, y];
       const [lx, ly] = line(u);
       return [x + (lx - x) * near3d, y + (ly - y) * near3d];
@@ -131,8 +134,8 @@ export function openGate(gate: HTMLDialogElement, calm: boolean, stage: HTMLElem
             const m = smooth((gone - 0.12 - d.late * 0.5) / 0.75);
             const wave = d.kind === 'coil' || d.kind === 'twig' || d.kind === 'ghost' ? Math.sin(u * 26 + (d.b < 0.5 ? 0 : Math.PI) - time * 0.7) * 13 : (d.a + d.b - 1) * 9;
             const [tx, ty] = at(u);
-            x += (tx - x) * m;
-            y += (ty + wave - y) * m;
+            x += (tx + (down ? wave : 0) - x) * m;
+            y += (ty + (down ? 0 : wave) - y) * m;
           }
         }
         pen.globalAlpha = Math.min(1, light * (0.25 + 0.75 * k));
