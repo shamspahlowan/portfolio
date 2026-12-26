@@ -1,6 +1,6 @@
 ---
-import { Image } from 'astro:assets';
-import me from '../assets/me.jpg';
+import { Image, getImage } from 'astro:assets';
+import me from '../assets/shams-pahlowan-soad.jpg';
 import Base from '../layouts/Base.astro';
 import Guest from '../components/Guest.astro';
 import { BRANCHES, branchPoint, lineY } from '../scripts/geometry';
@@ -75,17 +75,27 @@ const svg = (f: (t: number) => [number, number], from: number, to: number) =>
     return `${((x + 1) * 500).toFixed(1)} ${((1 - y) * 150).toFixed(1)}`;
   }).join('L');
 // Tells search engines whose site this is, and that these accounts are the same person
+const photo = await getImage({ src: me, width: 360, height: 457 });
 const person = {
-  '@context': 'https://schema.org', '@type': 'Person', name: 'Shams Pahlowan Soad', jobTitle: 'Software engineer', url: Astro.site,
-  sameAs: ['https://github.com/shamspahlowan', 'https://www.linkedin.com/in/shams-pahlowan'],
+  '@type': 'Person', name: 'Shams Pahlowan Soad', alternateName: ['Shams Pahlowan', 'shamspahlowan'], url: Astro.site, image: new URL(photo.src, Astro.site),
+  description: 'Software engineer in Dhaka, Bangladesh, working on mobile apps, on-device AI and federated learning.',
+  jobTitle: 'Junior Software & Data Engineer', worksFor: { '@type': 'Organization', name: 'Be Data Solutions Ltd.' },
+  alumniOf: { '@type': 'CollegeOrUniversity', name: 'American International University-Bangladesh', sameAs: 'https://www.aiub.edu/' },
+  address: { '@type': 'PostalAddress', addressLocality: 'Dhaka', addressCountry: 'BD' },
+  knowsAbout: ['Flutter', 'Mobile app development', 'On-device AI', 'TensorFlow Lite', 'Federated learning', 'Knowledge distillation'],
+  sameAs: ['https://github.com/shamspahlowan', 'https://www.linkedin.com/in/shams-pahlowan', 'https://shamspahlowan.github.io/learn/'],
 };
+const forSearch = { '@context': 'https://schema.org', '@graph': [
+  { '@type': 'WebSite', name: 'Shams Pahlowan Soad', alternateName: 'shamspahlowan.me', url: Astro.site },
+  { '@type': 'ProfilePage', url: Astro.site, mainEntity: person },
+] };
 ---
 <Base
   world="home"
-  title="Shams Pahlowan Soad, software engineer"
-  description="I'm a software engineer in Dhaka. I build mobile apps that run AI on the phone and talk to real hardware."
+  title="Shams Pahlowan Soad, software engineer: mobile and on-device AI"
+  description="I'm a software engineer in Dhaka, Bangladesh. I build Flutter apps that run AI on the phone and talk to real hardware."
 >
-  <script type="application/ld+json" is:inline set:html={JSON.stringify(person)} />
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(forSearch)} />
   <div class="hero">
     <div class="hello">
       <h1>Shams Pahlowan Soad</h1>

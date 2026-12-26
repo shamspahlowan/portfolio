@@ -34,6 +34,8 @@ const wave = (x: number) => +(12 + 3 * Math.sin(x / 26)).toFixed(1);
     <meta property="og:image:alt" content="A glowing life line with six branches: AIUB, App, Work, Mind, Signal and Silicon" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon.png" />{/* Google Search does not take SVG icons */}
+    <link rel="apple-touch-icon" href="/icon.png" />
     <ClientRouter fallback="swap" />
     {Astro.url.pathname === '/' && (
       <script is:inline>

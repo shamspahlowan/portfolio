@@ -1,0 +1,5 @@
+# Cloudflare adds its own rules above this when the site is served
+User-agent: *
+Allow: /
+
+Sitemap: https://shamspahlowan.me/sitemap.xml
